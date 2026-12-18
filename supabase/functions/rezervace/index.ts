@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
   const user = userData?.user;
   if (!user) return json({ error: 'Nepřihlášeno.' }, 401);
 
-  const { data: fileData, mediaType } = await req.json().catch(() => ({}));
+  const { fileData, mediaType } = await req.json().catch(() => ({}));
   if (typeof fileData !== 'string' || !MEDIA_TYPES.includes(mediaType)) return json({ error: 'Pošlete fotku (JPG, PNG) nebo PDF.' }, 400);
   if (fileData.length > MAX_BASE64_CHARS) return json({ error: 'Soubor je moc velký. Zkuste menší fotku nebo jen stránky s rezervací.' }, 413);
 
