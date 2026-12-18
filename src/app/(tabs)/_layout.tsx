@@ -10,6 +10,7 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
+          animation: 'shift',
           tabBarActiveTintColor: colors.navy,
           tabBarInactiveTintColor: '#6B7A90',
           tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },

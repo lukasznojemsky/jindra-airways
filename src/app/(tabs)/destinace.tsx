@@ -6,7 +6,7 @@ import { Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { guideFor, mzvUrl } from '@/lib/guide';
 import { countryCurrency, countryName, flag, getAirport } from '@/lib/places';
 import { hoursFromPrague, signedHours } from '@/lib/time';
-import { useRates, useWeather } from '@/lib/use-online';
+import { usePlacePhoto, useRates, useWeather } from '@/lib/use-online';
 import { weatherIcon, weatherText } from '@/lib/weather';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
@@ -22,6 +22,7 @@ export default function DestinationScreen() {
   const currency = countryCurrency(cc);
   const rates = useRates();
   const weather = useWeather(airport?.lat, airport?.lon);
+  const photo = usePlacePhoto(airport?.city, trip ? countryName(cc) : undefined);
   const [amount, setAmount] = useState('100');
   const rate = currency === 'CZK' ? 1 : rates?.czkPer[currency];
   const czk = (Number(amount.replace(',', '.')) || 0) * (rate ?? 0);
@@ -45,6 +46,7 @@ export default function DestinationScreen() {
       <ScreenHeader
         kicker={`Destinace ${flag(cc)}`}
         title={countryName(cc)}
+        photo={photo}
         subtitle={`${airport?.city ?? ''}${airport ? ` · čas ${shift === 0 ? 'stejný jako v Praze' : `${signedHours(shift)} oproti Praze`}` : ''}`}
       />
       <View style={ui.body}>

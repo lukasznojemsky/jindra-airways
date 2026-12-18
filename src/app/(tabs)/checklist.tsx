@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useRef, useState } from 'react';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { confirmDelete } from '@/components/form';
 import { IconTick } from '@/components/icons';
@@ -8,8 +10,29 @@ import { travelers, type ChecklistItem } from '@/state/data';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
+// Políčko při odškrtnutí krátce poskočí.
+function CheckBox({ done }: { done: boolean }) {
+  const scale = useSharedValue(1);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    scale.value = withSequence(withSpring(1.25, { damping: 8, stiffness: 400 }), withSpring(1, { damping: 10 }));
+  }, [done, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={[s.box, done && s.boxOn, style]}>{done ? <IconTick /> : null}</Animated.View>;
+}
+
 function Items({ items }: { items: ChecklistItem[] }) {
-  const { toggleItem, deleteItem } = useStore();
+  const { toggleItem: toggle, deleteItem } = useStore();
+  const toggleItem = (id: string) => {
+    const item = items.find((i) => i.id === id);
+    const allDoneAfter = !!item && !item.done && items.every((i) => i.done || i.id === id);
+    (allDoneAfter ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.selectionAsync()).catch(() => {});
+    toggle(id);
+  };
   const categories = [...new Set(items.map((i) => i.category))];
   return (
     <>
@@ -28,7 +51,7 @@ function Items({ items }: { items: ChecklistItem[] }) {
                   accessibilityState={{ checked: item.done }}
                   accessibilityHint="Podržením smažete"
                   style={[ui.row, idx === arr.length - 1 && { borderBottomWidth: 0 }, { minHeight: 56 }]}>
-                  <View style={[s.box, item.done && s.boxOn]}>{item.done ? <IconTick /> : null}</View>
+                  <CheckBox done={item.done} />
                   <View style={{ flex: 1 }}>
                     <Text style={[ui.strong, { fontWeight: '600' }, item.done && { color: colors.muted }]}>{item.text}</Text>
                     <Text style={ui.muted}>{item.done ? `Odškrtl(a): ${item.doneBy ?? ''}` : 'Zatím nehotovo'}</Text>

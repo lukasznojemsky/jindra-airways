@@ -1,7 +1,14 @@
 import { router } from 'expo-router';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoardingPass } from '@/components/boarding-pass';
 import { LogoMark } from '@/components/icons';
+import { PhotoHero } from '@/components/photo-hero';
+import { TripProgress } from '@/components/trip-progress';
+import { tripDay } from '@/lib/countdown';
+import { currentStop, stopsFor } from '@/lib/stops';
+import { usePlacePhoto, useWeather } from '@/lib/use-online';
 import { EmptyTrip } from '@/components/empty-trip';
 import { Card, Label, styles as ui } from '@/components/ui';
 import { dateRange } from '@/lib/format';
@@ -9,7 +16,7 @@ import { daysUntil, documentStatus } from '@/lib/documents';
 import { loyaltyFor } from '@/lib/geo';
 import { guideFor } from '@/lib/guide';
 import { historyStats } from '@/lib/history';
-import { getAirport } from '@/lib/places';
+import { countryName, getAirport } from '@/lib/places';
 import { nextStep } from '@/lib/reminders';
 import { czDate, isoDay, timeIn } from '@/lib/time';
 import { useStore } from '@/state/store';
@@ -31,22 +38,43 @@ export default function DeckScreen() {
   const flightsOfTrip = (trip?.schedule ?? []).filter((s) => s.kind === 'flight').map((s) => ({ id: s.id, title: s.title, startsAt: s.startsAt, tz: s.tz, checkinOpensAt: s.checkinOpensAt }));
   const step = nextStep(flightsOfTrip, today);
   const onTrip = !!trip && isoDay(today) >= trip.startDate && isoDay(today) <= trip.endDate;
+  const stop = trip
+    ? currentStop(stopsFor(trip.schedule.map((i) => ({ id: i.id, kind: i.kind, title: i.title, startsAt: i.startsAt, to: i.to })), trip), today)
+    : null;
+  const stopAirport = getAirport(stop?.airport) ?? dest;
+  const place = stop?.key === 'dest' ? dest?.city : stop?.label.split(',')[0];
+  const photo = usePlacePhoto(place, stopAirport?.city, trip ? countryName(trip.countryCode) : undefined);
+  const weather = useWeather(stopAirport?.lat, stopAirport?.lon);
+  const nextFlight = (trip?.schedule ?? [])
+    .filter((i) => i.kind === 'flight' && Date.parse(i.startsAt) > today.getTime())
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  const progress = trip ? tripDay(trip.startDate, trip.endDate, isoDay(today)) : null;
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 120 }}>
-      <View style={[s.hero, { paddingTop: insets.top + 20 }]}>
+      <PhotoHero photo={photo} style={[s.hero, { paddingTop: insets.top + 20 }, photo ? { minHeight: 300 + insets.top } : null]}>
         <View style={s.brand}>
           <LogoMark size={32} />
           <Text style={s.brandText}>JINDRA AIRWAYS</Text>
         </View>
+        <View style={{ flex: 1 }} />
+        {place ? (
+          <Animated.Text entering={FadeIn.duration(600)} key={place} style={s.place}>
+            {place}
+            {weather ? `  ·  ${weather.now.temp} °C` : ''}
+            {stopAirport && stopAirport.tz !== 'Europe/Prague' ? `  ·  ${timeIn(today, stopAirport.tz)}` : ''}
+          </Animated.Text>
+        ) : null}
         <Text style={s.welcome}>Vítejte na palubě, Jirko a Draho!</Text>
-        <Text style={s.countdown}>
-          {days === null ? 'Kam poletíme příště?' : days > 1 ? `Do odletu zbývá ${days} dní` : days === 1 ? 'Zítra se letí!' : days === 0 ? 'Dnes se letí!' : 'Šťastnou cestu!'}
-        </Text>
-      </View>
+        <Animated.Text entering={FadeInDown.duration(500).delay(150)} style={s.countdown}>
+          {days === null ? 'Kam poletíme příště?' : days > 4 ? `Do odletu zbývá ${days} dní` : days > 1 ? `Do odletu zbývají ${days} dny` : days === 1 ? 'Zítra se letí!' : days === 0 ? 'Dnes se letí!' : onTrip ? 'Užívejte si dovolenou!' : 'Vítejte doma!'}
+        </Animated.Text>
+      </PhotoHero>
 
       <View style={s.content}>
-        {trip ? (
+        {trip && nextFlight ? (
+          <BoardingPass flight={nextFlight} now={today} />
+        ) : trip ? (
         <Pressable onPress={() => router.push('/cesty')} accessibilityRole="button">
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <View style={s.passTop}>
@@ -84,7 +112,9 @@ export default function DeckScreen() {
           </Card>
         ) : null}
 
-        {onTrip ? <LandedButton city={dest?.city} /> : null}
+        {progress ? <TripProgress day={progress.day} total={progress.total} place={place} /> : null}
+
+        {onTrip ? <LandedButton city={place ?? dest?.city} /> : null}
 
         {step ? (
           <Card style={s.inline}>
@@ -183,6 +213,7 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandText: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 1 },
   welcome: { color: colors.onNavyMuted, fontSize: 15, marginTop: 24 },
+  place: { color: colors.gold, fontSize: 14, fontWeight: '800', letterSpacing: 0.5, marginTop: 24, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 4 },
   countdown: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 4 },
   content: { paddingHorizontal: 16, marginTop: -52, gap: 12 },
   passTop: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

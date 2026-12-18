@@ -1,11 +1,39 @@
+import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { PlacePhoto } from '@/lib/photo';
 import { colors, radius, shadow } from '@/theme';
+import { PhotoHero } from './photo-hero';
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+// Karty jemně najedou zespodu. Kdo má v telefonu omezený pohyb, animaci nevidí (řídí se systémem).
+export const enter = (delay = 0) => FadeInDown.duration(380).delay(delay).springify().damping(18);
+
+export function Card({ children, style, delay = 0 }: { children: ReactNode; style?: StyleProp<ViewStyle>; delay?: number }) {
+  return (
+    <Animated.View entering={enter(delay)} style={[styles.card, style]}>
+      {children}
+    </Animated.View>
+  );
 }
+
+// Ťuknutí: prvek se lehce zmáčkne a telefon jemně ťukne.
+export function usePressScale(to = 0.97) {
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return {
+    style,
+    onPressIn: () => {
+      scale.value = withSpring(to, { damping: 20, stiffness: 400 });
+    },
+    onPressOut: () => {
+      scale.value = withSpring(1, { damping: 14, stiffness: 300 });
+    },
+  };
+}
+
+export const tap = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
 export function Label({ children, color }: { children: ReactNode; color?: string }) {
   return <Text style={[styles.label, color ? { color } : null]}>{children}</Text>;
@@ -17,7 +45,9 @@ export function ScreenHeader({
   subtitle,
   background = colors.navy,
   onBack,
+  photo,
 }: {
+  photo?: PlacePhoto | null;
   kicker?: string;
   title: string;
   subtitle?: string;
@@ -25,8 +55,8 @@ export function ScreenHeader({
   onBack?: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.header, { backgroundColor: background, paddingTop: insets.top + 16 }]}>
+  const body = (
+    <>
       {onBack ? (
         <Pressable onPress={onBack} accessibilityRole="button" style={styles.back} hitSlop={12}>
           <Text style={styles.backText}>‹ Zpět</Text>
@@ -35,8 +65,16 @@ export function ScreenHeader({
       {kicker ? <Label color={colors.gold}>{kicker}</Label> : null}
       <Text style={styles.headerTitle}>{title}</Text>
       {subtitle ? <Text style={styles.headerSubtitle}>{subtitle}</Text> : null}
-    </View>
+    </>
   );
+  if (photo !== undefined) {
+    return (
+      <PhotoHero photo={photo} style={[styles.header, { paddingTop: insets.top + 16 }, photo ? { minHeight: 220 + insets.top, justifyContent: 'flex-end' } : null]}>
+        {body}
+      </PhotoHero>
+    );
+  }
+  return <View style={[styles.header, { backgroundColor: background, paddingTop: insets.top + 16 }]}>{body}</View>;
 }
 
 export function Button({
@@ -52,18 +90,22 @@ export function Button({
 }) {
   const bg = variant === 'primary' ? colors.navy : variant === 'light' ? colors.card : 'transparent';
   const fg = variant === 'primary' ? '#fff' : colors.navy2;
+  const press = usePressScale(0.96);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg, opacity: pressed ? 0.8 : 1 },
-        variant === 'outline' && styles.buttonOutline,
-        style,
-      ]}>
-      <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
-    </Pressable>
+    <Animated.View style={[press.style, style]}>
+      <Pressable
+        onPress={() => {
+          if (!onPress) return;
+          tap();
+          onPress();
+        }}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: pressed ? 0.85 : 1 }, variant === 'outline' && styles.buttonOutline]}>
+        <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 

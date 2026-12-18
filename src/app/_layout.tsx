@@ -20,9 +20,9 @@ function Gate() {
   return (
     <>
     <NotificationSync />
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 280 }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="pomoc" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="pomoc" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="vernost" />
       <Stack.Screen name="doklady" />
       <Stack.Screen name="posta" />
