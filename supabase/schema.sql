@@ -13,6 +13,7 @@ create table trips (
   trip_type text check (trip_type in ('moře', 'poznávací', 'hory', 'exotika', 'plavba')),
   start_date date not null,
   end_date date not null,
+  dest_airport char(3),          -- cílové letiště, z něj se bere země, časové pásmo a počasí
   created_at timestamptz not null default now()
 );
 
@@ -69,7 +70,8 @@ create table flight_history (
   from_place text not null,     -- kód letiště nebo město
   to_place text not null,
   year int,                     -- nepovinné
-  distance_km int not null      -- dopočítá aplikace vzdušnou čarou
+  distance_km int not null,     -- dopočítá aplikace vzdušnou čarou
+  trip_id uuid references trips on delete set null -- let zapsaný z proběhlé cesty
 );
 
 create table medications (
@@ -77,7 +79,18 @@ create table medications (
   owner_id uuid not null default auth.uid() references auth.users on delete cascade,
   holder text not null check (holder in ('Jirka', 'Draha')),
   name text not null,
-  times_home text[] not null    -- časy podle pražského času, např. {'08:00','20:00'}
+  times_home text[] not null,   -- časy podle pražského času, např. {'08:00','20:00'}
+  mode text not null default 'local' check (mode in ('local', 'home')) -- na cestě podle místních hodin / držet pražský čas
+);
+
+create table contacts (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null,
+  role text not null default 'Ostatní', -- Cestovka, Pojišťovna, Ambasáda, Hotel, Rodina, Ostatní
+  phone text,
+  email text,
+  note text
 );
 
 create table inbound_emails (
@@ -101,12 +114,12 @@ do $$
 declare t text;
 begin
   foreach t in array array['trips','schedule_items','checklist_items','checklist_templates',
-    'travel_documents','flight_history','medications','inbound_emails','push_tokens']
+    'travel_documents','flight_history','medications','inbound_emails','push_tokens','contacts']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('create policy "vlastník" on %I for all using (owner_id = auth.uid()) with check (owner_id = auth.uid())', t);
   end loop;
 end $$;
 
--- Změny v checklistu a harmonogramu se pošlou na druhý telefon v reálném čase.
-alter publication supabase_realtime add table checklist_items, schedule_items;
+-- Změny se pošlou na druhý telefon v reálném čase.
+alter publication supabase_realtime add table checklist_items, schedule_items, trips, travel_documents, flight_history, medications, contacts;

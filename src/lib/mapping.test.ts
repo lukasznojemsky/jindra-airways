@@ -30,4 +30,5 @@ test('cesta seřadí harmonogram a vezme trasu z prvního letu', () => {
   );
   assert.deepEqual(trip.schedule.map((s) => s.id), ['1', '2']);
   assert.equal(trip.to, 'BKK');
+  assert.equal(trip.tz, 'Asia/Bangkok');
 });

@@ -1,29 +1,36 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogoMark } from '@/components/icons';
 import { EmptyTrip } from '@/components/empty-trip';
 import { Card, Label, styles as ui } from '@/components/ui';
 import { dateRange } from '@/lib/format';
 import { daysUntil, documentStatus } from '@/lib/documents';
-import { airports, loyaltyFor } from '@/lib/geo';
-import { countryInfo, sampleHistoryKm } from '@/state/data';
+import { loyaltyFor } from '@/lib/geo';
+import { guideFor } from '@/lib/guide';
+import { historyStats } from '@/lib/history';
+import { getAirport } from '@/lib/places';
+import { nextStep } from '@/lib/reminders';
+import { czDate, isoDay, timeIn } from '@/lib/time';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
 export default function DeckScreen() {
   const insets = useSafeAreaInsets();
-  const { trip, checklist, documents } = useStore();
+  const { trip, checklist, documents, flights, error } = useStore();
   const today = new Date();
   const days = trip ? daysUntil(trip.startDate, today) : null;
-  const country = countryInfo.TH;
+  const guide = guideFor(trip?.countryCode);
   const done = checklist.filter((i) => i.done).length;
-  const loyalty = loyaltyFor(sampleHistoryKm);
+  const totalKm = historyStats(flights).totalKm;
+  const loyalty = loyaltyFor(totalKm);
   const problem = documents.find(
-    (d) => documentStatus(d.validUntil, today, trip?.endDate, d.kind === 'Pas' ? country.passportMonthsAfterReturn : 0) !== 'ok',
+    (d) => documentStatus(d.validUntil, today, trip?.endDate, d.kind === 'Pas' ? (guide.passportMonths ?? 0) : 0) !== 'ok',
   );
-  const pragueTime = today.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
-  const localTime = today.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
+  const dest = getAirport(trip?.to);
+  const flightsOfTrip = (trip?.schedule ?? []).filter((s) => s.kind === 'flight').map((s) => ({ id: s.id, title: s.title, startsAt: s.startsAt, tz: s.tz, checkinOpensAt: s.checkinOpensAt }));
+  const step = nextStep(flightsOfTrip, today);
+  const onTrip = !!trip && isoDay(today) >= trip.startDate && isoDay(today) <= trip.endDate;
 
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -33,7 +40,9 @@ export default function DeckScreen() {
           <Text style={s.brandText}>JINDRA AIRWAYS</Text>
         </View>
         <Text style={s.welcome}>Vítejte na palubě, Jirko a Draho!</Text>
-        <Text style={s.countdown}>{days === null ? 'Kam poletíme příště?' : days > 0 ? `Do odletu zbývá ${days} dní` : 'Šťastnou cestu!'}</Text>
+        <Text style={s.countdown}>
+          {days === null ? 'Kam poletíme příště?' : days > 1 ? `Do odletu zbývá ${days} dní` : days === 1 ? 'Zítra se letí!' : days === 0 ? 'Dnes se letí!' : 'Šťastnou cestu!'}
+        </Text>
       </View>
 
       <View style={s.content}>
@@ -44,13 +53,13 @@ export default function DeckScreen() {
               <View>
                 <Label>Odkud</Label>
                 <Text style={s.code}>{trip.from}</Text>
-                <Text style={ui.muted}>{airports[trip.from]?.city ?? ''}</Text>
+                <Text style={ui.muted}>{getAirport(trip.from)?.city ?? ''}</Text>
               </View>
               <Text style={s.arrow}>→</Text>
               <View style={{ alignItems: 'flex-end' }}>
                 <Label>Kam</Label>
                 <Text style={s.code}>{trip.to}</Text>
-                <Text style={ui.muted}>{airports[trip.to]?.city ?? ''}</Text>
+                <Text style={ui.muted}>{getAirport(trip.to)?.city ?? ''}</Text>
               </View>
             </View>
             <View style={s.passBottom}>
@@ -69,14 +78,33 @@ export default function DeckScreen() {
           <EmptyTrip />
         )}
 
-        {trip ? (
-        <Card style={s.inline}>
-          <View style={[s.iconBox, { backgroundColor: colors.amberSoft }]}><Text style={{ fontSize: 18, fontWeight: '800', color: colors.amberDark }}>!</Text></View>
-          <View style={{ flex: 1 }}>
-            <Label>Další krok</Label>
-            <Text style={ui.strong}>Online check-in se otevře 11. 2. v 14:25</Text>
-          </View>
-        </Card>
+        {error ? (
+          <Card style={{ backgroundColor: colors.redSoft }}>
+            <Text style={ui.strong}>{error}</Text>
+          </Card>
+        ) : null}
+
+        {onTrip ? <LandedButton city={dest?.city} /> : null}
+
+        {step ? (
+          <Card style={s.inline}>
+            <View style={[s.iconBox, { backgroundColor: colors.amberSoft }]}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.amberDark }}>!</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Label>Další krok</Label>
+              <Text style={ui.strong}>{step.text}</Text>
+            </View>
+          </Card>
+        ) : trip && trip.schedule.length === 0 ? (
+          <Pressable onPress={() => router.push({ pathname: '/nova-polozka', params: { tripId: trip.id } })} accessibilityRole="button">
+            <Card style={s.inline}>
+              <View style={{ flex: 1 }}>
+                <Label>Další krok</Label>
+                <Text style={ui.strong}>Doplňte lety do harmonogramu, ať chodí upozornění.</Text>
+              </View>
+            </Card>
+          </Pressable>
         ) : null}
 
         {problem ? (
@@ -85,7 +113,7 @@ export default function DeckScreen() {
               <View style={{ flex: 1 }}>
                 <Label color={colors.redDark}>Doklady</Label>
                 <Text style={ui.strong}>
-                  {problem.kind} ({problem.owner}) platí do {new Date(problem.validUntil).toLocaleDateString('cs-CZ')}. {country.entryRequirement}
+                  {problem.kind} ({problem.owner}) platí do {czDate(problem.validUntil)}. {trip ? guide.entry : ''}
                 </Text>
               </View>
             </Card>
@@ -97,13 +125,17 @@ export default function DeckScreen() {
             <Card>
               <Label>Checklist</Label>
               <Text style={[ui.big, { marginTop: 6 }]}>{done} / {checklist.length}</Text>
-              <View style={s.track}><View style={[s.fill, { width: `${(done / checklist.length) * 100}%` }]} /></View>
+              <View style={s.track}><View style={[s.fill, { width: `${checklist.length ? (done / checklist.length) * 100 : 0}%` }]} /></View>
             </Card>
           </Pressable>
           <Card style={{ flex: 1 }}>
             <Label>Čas</Label>
-            <Text style={[ui.strong, { marginTop: 6 }]}>Praha {pragueTime}</Text>
-            <Text style={ui.strong}>Bangkok {localTime}</Text>
+            <Text style={[ui.strong, { marginTop: 6 }]}>Praha {timeIn(today, 'Europe/Prague')}</Text>
+            {dest && dest.tz !== 'Europe/Prague' ? (
+              <Text style={ui.strong}>
+                {dest.city} {timeIn(today, dest.tz)}
+              </Text>
+            ) : null}
           </Card>
         </View>
 
@@ -112,7 +144,7 @@ export default function DeckScreen() {
             <Label color={colors.gold}>Věrnostní program</Label>
             <Text style={s.loyaltyLevel}>{loyalty.level.name}</Text>
             <Text style={{ color: colors.onNavyMuted, fontSize: 13 }}>
-              {sampleHistoryKm.toLocaleString('cs-CZ')} km nalétáno spolu
+              {totalKm.toLocaleString('cs-CZ')} km nalétáno spolu
             </Text>
           </View>
           <Text style={{ color: colors.gold, fontSize: 22 }}>›</Text>
@@ -122,7 +154,31 @@ export default function DeckScreen() {
   );
 }
 
+// "Přistáli jsme": připravená zpráva pro rodinu do WhatsAppu nebo SMS.
+function LandedButton({ city }: { city?: string }) {
+  const text = `Přistáli jsme${city ? ` v ${city}` : ''} ✈️ Všechno v pořádku. Jirka a Draha (Jindra Airways)`;
+  const sms = () => Linking.openURL(`sms:${Platform.OS === 'ios' ? '&' : '?'}body=${encodeURIComponent(text)}`);
+  const whatsapp = () => Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`).catch(sms);
+  return (
+    <Pressable
+      onPress={() =>
+        Alert.alert('Přistáli jsme', 'Jak poslat zprávu rodině?', [
+          { text: 'WhatsApp', onPress: whatsapp },
+          { text: 'SMS', onPress: sms },
+          { text: 'Zrušit', style: 'cancel' },
+        ])
+      }
+      accessibilityRole="button"
+      style={s.landed}>
+      <Text style={s.landedText}>🛬 Přistáli jsme</Text>
+      <Text style={{ color: colors.navy, fontSize: 13 }}>Poslat rodině zprávu, že je vše v pořádku</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
+  landed: { backgroundColor: colors.gold, borderRadius: 16, padding: 16, alignItems: 'center', gap: 2 },
+  landedText: { color: colors.navy, fontSize: 20, fontWeight: '800' },
   hero: { backgroundColor: colors.navy, paddingHorizontal: 20, paddingBottom: 72 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandText: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 1 },

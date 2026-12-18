@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LoginScreen } from '@/components/login';
+import { NotificationSync } from '@/components/notification-sync';
 import { StoreProvider, useStore } from '@/state/store';
 import { colors } from '@/theme';
 
@@ -17,13 +18,21 @@ function Gate() {
   }
   if (live && !session) return <LoginScreen />;
   return (
+    <>
+    <NotificationSync />
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="pomoc" options={{ presentation: 'modal' }} />
       <Stack.Screen name="vernost" />
       <Stack.Screen name="doklady" />
       <Stack.Screen name="posta" />
+      <Stack.Screen name="nova-cesta" />
+      <Stack.Screen name="nova-polozka" />
+      <Stack.Screen name="leky" />
+      <Stack.Screen name="kontakty" />
+      <Stack.Screen name="upozorneni" />
     </Stack>
+    </>
   );
 }
 

@@ -1,57 +1,103 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
-import { countryInfo } from '@/state/data';
+import { guideFor, mzvUrl } from '@/lib/guide';
+import { countryCurrency, countryName, flag, getAirport } from '@/lib/places';
+import { hoursFromPrague, signedHours } from '@/lib/time';
+import { useRates, useWeather } from '@/lib/use-online';
+import { weatherIcon, weatherText } from '@/lib/weather';
+import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
+const fmt = (n: number) => n.toLocaleString('cs-CZ', { maximumFractionDigits: n < 10 ? 2 : 0 });
+const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString('cs-CZ', { weekday: 'short', timeZone: 'UTC' });
+
 export default function DestinationScreen() {
-  const c = countryInfo.TH;
-  const [amount, setAmount] = useState('1000');
-  const czk = Math.round((Number(amount.replace(',', '.')) || 0) * c.czkPerUnit);
+  const { trip } = useStore();
+  const airport = getAirport(trip?.to);
+  const cc = trip?.countryCode ?? 'CZ';
+  const g = guideFor(cc);
+  const currency = countryCurrency(cc);
+  const rates = useRates();
+  const weather = useWeather(airport?.lat, airport?.lon);
+  const [amount, setAmount] = useState('100');
+  const rate = currency === 'CZK' ? 1 : rates?.czkPer[currency];
+  const czk = (Number(amount.replace(',', '.')) || 0) * (rate ?? 0);
+  const shift = airport ? hoursFromPrague(airport.tz) : 0;
+
+  if (!trip) {
+    return (
+      <ScrollView style={ui.screen}>
+        <ScreenHeader kicker="Destinace" title="Kam poletíme?" />
+        <View style={ui.body}>
+          <Card>
+            <Text style={ui.strong}>Informace o zemi se ukážou k nejbližší cestě.</Text>
+          </Card>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-      <ScreenHeader kicker="Destinace" title={c.name} subtitle={`Bangkok · Krabi · čas +${c.timeOffsetHours} h oproti Praze`} />
+      <ScreenHeader
+        kicker={`Destinace ${flag(cc)}`}
+        title={countryName(cc)}
+        subtitle={`${airport?.city ?? ''}${airport ? ` · čas ${shift === 0 ? 'stejný jako v Praze' : `${signedHours(shift)} oproti Praze`}` : ''}`}
+      />
       <View style={ui.body}>
+        {currency && currency !== 'CZK' ? (
+          <Card>
+            <Label>Měna: {currency}</Label>
+            <View style={s.calc}>
+              <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" style={s.input} accessibilityLabel={`Částka v ${currency}`} />
+              <Text style={ui.strong}>{currency} =</Text>
+              <Text style={s.result}>{rate ? `${fmt(Math.round(czk))} Kč` : '–'}</Text>
+            </View>
+            <Text style={ui.muted}>
+              {rate
+                ? `Kurz ČNB ${rates?.date ?? ''}: 1 ${currency} = ${fmt(rate)} Kč`
+                : rates
+                  ? 'ČNB tuto měnu v denním kurzu nevede. Pomůže kurz v bance nebo směnárně.'
+                  : 'Načítám kurz ČNB…'}
+            </Text>
+          </Card>
+        ) : null}
+
         <Card>
-          <Label>Měna: {c.currencyName} ({c.currency})</Label>
-          <View style={s.calc}>
-            <TextInput
-              value={amount}
-              onChangeText={setAmount}
-              keyboardType="decimal-pad"
-              style={s.input}
-              accessibilityLabel={`Částka v ${c.currency}`}
-            />
-            <Text style={ui.strong}>{c.currency} =</Text>
-            <Text style={s.result}>{czk.toLocaleString('cs-CZ')} Kč</Text>
-          </View>
-          <Text style={ui.muted}>Kurz ČNB (ukázka): 1 {c.currency} = {String(c.czkPerUnit).replace('.', ',')} Kč</Text>
+          <Label>Počasí {airport ? `· ${airport.city}` : ''}</Label>
+          {weather ? (
+            <>
+              <Text style={[ui.big, { marginTop: 4 }]}>
+                {weatherIcon(weather.now.code)} {weather.now.temp} °C
+              </Text>
+              <Text style={ui.muted}>Teď: {weatherText(weather.now.code)}</Text>
+              <View style={s.days}>
+                {weather.days.map((d) => (
+                  <View key={d.day} style={s.day}>
+                    <Text style={ui.muted}>{weekday(d.day)}</Text>
+                    <Text style={{ fontSize: 20 }}>{weatherIcon(d.code)}</Text>
+                    <Text style={[ui.strong, { fontSize: 14 }]}>{d.max}°</Text>
+                    <Text style={ui.muted}>{d.min}°</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : (
+            <Text style={ui.muted}>Načítám předpověď…</Text>
+          )}
         </Card>
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <Card style={{ flex: 1 }}>
-            <Label>Počasí</Label>
-            <Text style={[ui.big, { fontSize: 22, marginTop: 4 }]}>32 °C</Text>
-            <Text style={ui.muted}>Ukázka, napojí se předpověď</Text>
-          </Card>
-          <Card style={{ flex: 1 }}>
-            <Label>Zásuvky</Label>
-            <Text style={[ui.big, { fontSize: 22, marginTop: 4 }]}>{c.voltage}</Text>
-            <Text style={ui.muted}>{c.plugs}</Text>
-          </Card>
-        </View>
+        <Card>
+          <Label>Zásuvky {g.plug.voltage ? `· ${g.plug.voltage}` : ''}</Label>
+          <Text style={s.text}>{g.plug.plugs}</Text>
+        </Card>
 
         <Card>
           <Label>Nouzová čísla</Label>
           <View style={s.sos}>
-            {c.emergency.map((e) => (
-              <Pressable
-                key={e.number}
-                onPress={() => Linking.openURL(`tel:${e.number}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`Volat ${e.label} ${e.number}`}
-                style={s.sosBtn}>
+            {g.emergency.map((e) => (
+              <Pressable key={e.number + e.label} onPress={() => Linking.openURL(`tel:${e.number}`)} accessibilityRole="button" accessibilityLabel={`Volat ${e.label} ${e.number}`} style={s.sosBtn}>
                 <Text style={s.sosNum}>{e.number}</Text>
                 <Text style={s.sosLabel}>{e.label}</Text>
               </Pressable>
@@ -59,14 +105,19 @@ export default function DestinationScreen() {
           </View>
         </Card>
 
-        <Card>
-          <Label>Zvyklosti</Label>
-          <Text style={{ fontSize: 15, lineHeight: 22, marginTop: 6, color: colors.text }}>{c.customs}</Text>
-        </Card>
+        {g.customs ? (
+          <Card>
+            <Label>Zvyklosti</Label>
+            <Text style={s.text}>{g.customs}</Text>
+          </Card>
+        ) : null}
 
         <Card>
           <Label>Vstupní podmínky</Label>
-          <Text style={{ fontSize: 15, marginTop: 6, color: colors.text }}>{c.entryRequirement}</Text>
+          <Text style={s.text}>{g.entry}</Text>
+          <Pressable onPress={() => Linking.openURL(mzvUrl)} accessibilityRole="link" style={{ marginTop: 8, minHeight: 32, justifyContent: 'center' }}>
+            <Text style={{ color: colors.navy2, fontWeight: '700' }}>Ověřit aktuální podmínky na stránkách MZV ›</Text>
+          </Pressable>
         </Card>
       </View>
     </ScrollView>
@@ -76,9 +127,12 @@ export default function DestinationScreen() {
 const s = StyleSheet.create({
   calc: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 10 },
   input: { width: 110, fontSize: 22, fontWeight: '700', padding: 8, borderWidth: 2, borderColor: '#D5DDE8', borderRadius: 10, color: colors.text },
-  result: { fontSize: 24, fontWeight: '800', color: colors.green },
-  sos: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  sosBtn: { flex: 1, backgroundColor: colors.redSoft, borderRadius: 12, paddingVertical: 10, alignItems: 'center', minHeight: 64 },
+  result: { fontSize: 24, fontWeight: '800', color: colors.green, flexShrink: 1 },
+  text: { fontSize: 15, lineHeight: 22, marginTop: 6, color: colors.text },
+  days: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
+  day: { alignItems: 'center', gap: 2 },
+  sos: { flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' },
+  sosBtn: { flex: 1, minWidth: 90, backgroundColor: colors.redSoft, borderRadius: 12, paddingVertical: 10, alignItems: 'center', minHeight: 64 },
   sosNum: { fontSize: 20, fontWeight: '800', color: colors.redDark },
   sosLabel: { fontSize: 12, fontWeight: '700', color: colors.redDark, textAlign: 'center' },
 });

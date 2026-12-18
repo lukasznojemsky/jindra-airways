@@ -8,9 +8,10 @@ const links: { title: string; href?: Href; note?: string }[] = [
   { title: 'Věrnostní program a odznaky', href: '/vernost' },
   { title: 'Doklady', href: '/doklady' },
   { title: 'Přijatá pošta (rezervace)', href: '/posta' },
-  { title: 'Kontakty', note: 'připravuje se' },
-  { title: 'Léky a připomínky', note: 'připravuje se' },
-  { title: 'Nastavení upozornění', note: 'připravuje se' },
+  { title: 'Kontakty', href: '/kontakty' },
+  { title: 'Léky a připomínky', href: '/leky' },
+  { title: 'Upozornění a čí je telefon', href: '/upozorneni' },
+  { title: 'Naplánovat novou cestu', href: '/nova-cesta' },
 ];
 
 export default function MoreScreen() {

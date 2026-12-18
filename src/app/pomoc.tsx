@@ -3,13 +3,16 @@ import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, styles as ui } from '@/components/ui';
-import { countryInfo } from '@/state/data';
+import { guideFor } from '@/lib/guide';
+import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
 export default function HelpScreen() {
   const insets = useSafeAreaInsets();
-  const c = countryInfo.TH;
-  const ambulance = c.emergency.find((e) => e.label === 'Záchranka');
+  const { trip } = useStore();
+  const g = guideFor(trip?.countryCode);
+  const c = { speechLang: g.language.speech, phrases: g.language.phrases };
+  const ambulance = g.emergency.find((e) => e.label === 'Záchranka') ?? g.emergency[0];
 
   const play = (text: string) => {
     Speech.stop();
@@ -27,12 +30,12 @@ export default function HelpScreen() {
         </View>
         {ambulance ? (
           <Pressable onPress={() => Linking.openURL(`tel:${ambulance.number}`)} accessibilityRole="button" style={s.call}>
-            <Text style={s.callText}>Volat záchranku {ambulance.number}</Text>
+            <Text style={s.callText}>Volat {ambulance.label === 'Záchranka' ? 'záchranku' : 'tísňovou linku'} {ambulance.number}</Text>
           </Pressable>
         ) : null}
       </View>
       <ScrollView contentContainerStyle={ui.body}>
-        <Text style={ui.muted}>Ťukněte na Přehrát a ukažte telefon. Fráze jsou v jazyce země, kde právě jste.</Text>
+        <Text style={ui.muted}>Ťukněte na Přehrát a ukažte telefon. Fráze jsou v jazyce cíle cesty ({g.language.name}).</Text>
         {c.phrases.map((p) => (
           <Card key={p.cs} style={s.phrase}>
             <View style={{ flex: 1 }}>

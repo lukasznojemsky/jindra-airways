@@ -1,11 +1,12 @@
+import { router } from 'expo-router';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { Button, Card, styles as ui } from '@/components/ui';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
-// Zobrazí se, když v databázi zatím není žádná nadcházející cesta.
+// Zobrazí se, když zatím není žádná nadcházející cesta.
 export function EmptyTrip() {
-  const { loading, createSampleTrip } = useStore();
+  const { loading, createSampleTrip, trips } = useStore();
   if (loading) {
     return (
       <View style={{ padding: 32 }}>
@@ -16,10 +17,9 @@ export function EmptyTrip() {
   return (
     <Card style={{ gap: 10 }}>
       <Text style={ui.strong}>Žádná nadcházející cesta</Text>
-      <Text style={ui.muted}>
-        Cesty se brzy budou zakládat samy z přeposlaných rezervací. Na vyzkoušení můžete založit ukázkovou cestu do Thajska.
-      </Text>
-      <Button title="Založit ukázkovou cestu" onPress={createSampleTrip} />
+      <Text style={ui.muted}>Naplánujte novou cestu. Checklist se připraví sám podle typu dovolené a země.</Text>
+      <Button title="+ Naplánovat novou cestu" onPress={() => router.push('/nova-cesta')} />
+      {trips.length === 0 ? <Button title="Vyzkoušet na ukázkové cestě do Thajska" variant="light" onPress={createSampleTrip} /> : null}
     </Card>
   );
 }
