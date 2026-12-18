@@ -15,16 +15,15 @@ Návrh a rozhodnutí: [specifikace](https://claude.ai/artifact/Wj9YpU8ZmH2QjoTgx
 - Věrnostní program: úrovně podle km, odznaky
 - Výpočet km vzdušnou čarou a kontrola dokladů s testy
 
-Data jsou zatím ukázková a drží se v paměti telefonu.
+Data jsou v databázi Supabase (projekt `jindra-airways`), oba telefony se synchronizují v reálném čase. Přihlašuje se jedním společným účtem (obrazovka Odbavení). Pro vývoj bez databáze: `EXPO_PUBLIC_DEMO=1 npx expo start`.
 
 ## Další kroky
 
-1. Napojit Supabase (`supabase/schema.sql`): společný účet a synchronizace mezi telefony v reálném čase
-2. Upozornění (odlet, check-in, doklady, léky v časovém posunu)
-3. Ruční přidání cesty a letu z historie, databáze letišť
-4. Kurzy ČNB a předpověď počasí
-5. Zpracování přeposlaných rezervací (až bude domluvená adresa)
-6. Instalace: Android jako soubor APK, iPhone přes Apple Developer účet a interní distribuci EAS
+1. Upozornění (odlet, check-in, doklady, léky v časovém posunu)
+2. Ruční přidání cesty a letu z historie, databáze letišť
+3. Kurzy ČNB a předpověď počasí
+4. Zpracování přeposlaných rezervací (až bude domluvená adresa)
+5. Instalace: Android jako soubor APK, iPhone přes Apple Developer účet a interní distribuci EAS
 
 ## Spuštění pro vývoj
 

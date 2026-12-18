@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Card, ScreenHeader, styles as ui } from '@/components/ui';
+import { Button, Card, ScreenHeader, styles as ui } from '@/components/ui';
+import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
 const links: { title: string; href?: Href; note?: string }[] = [
@@ -13,6 +14,7 @@ const links: { title: string; href?: Href; note?: string }[] = [
 ];
 
 export default function MoreScreen() {
+  const { live, signOut } = useStore();
   return (
     <ScrollView style={ui.screen}>
       <ScreenHeader kicker="Více" title="Palubní servis" />
@@ -30,6 +32,7 @@ export default function MoreScreen() {
             </Pressable>
           ))}
         </Card>
+        {live ? <Button title="Odhlásit se" variant="light" onPress={signOut} /> : null}
       </View>
     </ScrollView>
   );

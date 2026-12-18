@@ -24,7 +24,7 @@ export default function DocumentsScreen() {
       <View style={ui.body}>
         <Card style={{ paddingVertical: 4 }}>
           {documents.map((d, i) => {
-            const st = statusInfo[documentStatus(d.validUntil, today, trip.endDate, d.kind === 'Pas' ? months : 0)];
+            const st = statusInfo[documentStatus(d.validUntil, today, trip?.endDate, d.kind === 'Pas' ? months : 0)];
             return (
               <View key={d.id} style={[ui.row, i === documents.length - 1 && { borderBottomWidth: 0 }]}>
                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: st.color }} />

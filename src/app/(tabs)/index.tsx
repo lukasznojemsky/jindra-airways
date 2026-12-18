@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogoMark } from '@/components/icons';
+import { EmptyTrip } from '@/components/empty-trip';
 import { Card, Label, styles as ui } from '@/components/ui';
+import { dateRange } from '@/lib/format';
 import { daysUntil, documentStatus } from '@/lib/documents';
-import { loyaltyFor } from '@/lib/geo';
+import { airports, loyaltyFor } from '@/lib/geo';
 import { countryInfo, sampleHistoryKm } from '@/state/data';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
@@ -13,12 +15,12 @@ export default function DeckScreen() {
   const insets = useSafeAreaInsets();
   const { trip, checklist, documents } = useStore();
   const today = new Date();
-  const days = daysUntil(trip.startDate, today);
+  const days = trip ? daysUntil(trip.startDate, today) : null;
   const country = countryInfo.TH;
   const done = checklist.filter((i) => i.done).length;
   const loyalty = loyaltyFor(sampleHistoryKm);
   const problem = documents.find(
-    (d) => documentStatus(d.validUntil, today, trip.endDate, d.kind === 'Pas' ? country.passportMonthsAfterReturn : 0) !== 'ok',
+    (d) => documentStatus(d.validUntil, today, trip?.endDate, d.kind === 'Pas' ? country.passportMonthsAfterReturn : 0) !== 'ok',
   );
   const pragueTime = today.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Prague' });
   const localTime = today.toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
@@ -31,23 +33,24 @@ export default function DeckScreen() {
           <Text style={s.brandText}>JINDRA AIRWAYS</Text>
         </View>
         <Text style={s.welcome}>Vítejte na palubě, Jirko a Draho!</Text>
-        <Text style={s.countdown}>Do odletu zbývá {days} dní</Text>
+        <Text style={s.countdown}>{days === null ? 'Kam poletíme příště?' : days > 0 ? `Do odletu zbývá ${days} dní` : 'Šťastnou cestu!'}</Text>
       </View>
 
       <View style={s.content}>
+        {trip ? (
         <Pressable onPress={() => router.push('/cesty')} accessibilityRole="button">
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <View style={s.passTop}>
               <View>
                 <Label>Odkud</Label>
                 <Text style={s.code}>{trip.from}</Text>
-                <Text style={ui.muted}>Praha</Text>
+                <Text style={ui.muted}>{airports[trip.from]?.city ?? ''}</Text>
               </View>
               <Text style={s.arrow}>→</Text>
               <View style={{ alignItems: 'flex-end' }}>
                 <Label>Kam</Label>
                 <Text style={s.code}>{trip.to}</Text>
-                <Text style={ui.muted}>Bangkok</Text>
+                <Text style={ui.muted}>{airports[trip.to]?.city ?? ''}</Text>
               </View>
             </View>
             <View style={s.passBottom}>
@@ -57,12 +60,16 @@ export default function DeckScreen() {
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Label>Termín</Label>
-                <Text style={ui.strong}>12.–26. 2. 2027</Text>
+                <Text style={ui.strong}>{dateRange(trip.startDate, trip.endDate)}</Text>
               </View>
             </View>
           </Card>
         </Pressable>
+        ) : (
+          <EmptyTrip />
+        )}
 
+        {trip ? (
         <Card style={s.inline}>
           <View style={[s.iconBox, { backgroundColor: colors.amberSoft }]}><Text style={{ fontSize: 18, fontWeight: '800', color: colors.amberDark }}>!</Text></View>
           <View style={{ flex: 1 }}>
@@ -70,6 +77,7 @@ export default function DeckScreen() {
             <Text style={ui.strong}>Online check-in se otevře 11. 2. v 14:25</Text>
           </View>
         </Card>
+        ) : null}
 
         {problem ? (
           <Pressable onPress={() => router.push('/doklady')} accessibilityRole="button">
