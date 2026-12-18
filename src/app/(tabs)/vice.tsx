@@ -7,6 +7,7 @@ import { colors } from '@/theme';
 const links: { title: string; href?: Href; note?: string }[] = [
   { title: 'Věrnostní program a odznaky', href: '/vernost' },
   { title: 'Doklady', href: '/doklady' },
+  { title: 'Přečíst rezervaci z fotky nebo PDF', href: '/rezervace' },
   { title: 'Přijatá pošta (rezervace)', href: '/posta' },
   { title: 'Kontakty', href: '/kontakty' },
   { title: 'Léky a připomínky', href: '/leky' },

@@ -103,7 +103,8 @@ export default function TripScreen() {
               )}
           </View>
         ))}
-        <Button title="+ Přidat let, hotel nebo výlet" variant="outline" onPress={() => router.push({ pathname: '/nova-polozka', params: { tripId: trip.id } })} />
+        <Button title="📷 Přečíst rezervaci z fotky nebo PDF" onPress={() => router.push('/rezervace')} />
+        <Button title="+ Přidat let, hotel nebo výlet ručně" variant="outline" onPress={() => router.push({ pathname: '/nova-polozka', params: { tripId: trip.id } })} />
         <Text style={[ui.muted, { textAlign: 'center' }]}>Položku smažete podržením prstu. Časy jsou vždy místní.</Text>
         {tripList}
         <Button title="Smazat tuto cestu" variant="light" onPress={() => confirmDelete(`cestu ${trip.name} i s harmonogramem a checklistem`, () => deleteTrip(trip.id))} />

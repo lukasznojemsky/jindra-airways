@@ -31,6 +31,7 @@ function Gate() {
       <Stack.Screen name="leky" />
       <Stack.Screen name="kontakty" />
       <Stack.Screen name="upozorneni" />
+      <Stack.Screen name="rezervace" />
     </Stack>
     </>
   );

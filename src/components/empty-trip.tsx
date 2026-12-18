@@ -17,8 +17,9 @@ export function EmptyTrip() {
   return (
     <Card style={{ gap: 10 }}>
       <Text style={ui.strong}>Žádná nadcházející cesta</Text>
-      <Text style={ui.muted}>Naplánujte novou cestu. Checklist se připraví sám podle typu dovolené a země.</Text>
-      <Button title="+ Naplánovat novou cestu" onPress={() => router.push('/nova-cesta')} />
+      <Text style={ui.muted}>Vyfoťte rezervaci od cestovky a cesta se založí sama, nebo ji naplánujte ručně. Checklist se připraví podle typu dovolené a země.</Text>
+      <Button title="📷 Přečíst rezervaci z fotky nebo PDF" onPress={() => router.push('/rezervace')} />
+      <Button title="+ Naplánovat novou cestu ručně" variant="light" onPress={() => router.push('/nova-cesta')} />
       {trips.length === 0 ? <Button title="Vyzkoušet na ukázkové cestě do Thajska" variant="light" onPress={createSampleTrip} /> : null}
     </Card>
   );

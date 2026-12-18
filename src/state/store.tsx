@@ -18,6 +18,7 @@ import {
   type TripRow,
 } from '@/lib/mapping';
 import type { Medication } from '@/lib/meds';
+import type { ImportItem } from '@/lib/reservation';
 import { getAirport } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import { checklistFor, homeTemplate, type TripType } from '@/lib/templates';
@@ -78,6 +79,7 @@ type Store = {
   createTrip: (t: NewTrip) => Promise<string | null>;
   deleteTrip: (id: string) => Promise<void>;
   addScheduleItem: (i: NewScheduleItem) => Promise<void>;
+  addScheduleItems: (tripId: string, items: ImportItem[]) => Promise<boolean>;
   deleteScheduleItem: (id: string) => void;
   confirmScheduleItem: (id: string) => void;
   saveDocument: (d: Omit<TravelDocument, 'id'> & { id?: string }) => Promise<void>;
@@ -323,6 +325,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [run],
   );
 
+  // Hromadné uložení položek z přečtené rezervace (už je uživatel zkontroloval v náhledu).
+  const addScheduleItems = useCallback(
+    async (tripId: string, items: ImportItem[]) => {
+      try {
+        await insert(
+          'schedule_items',
+          items.map((i) => {
+            const startsAt = zonedToUtc(i.day, i.time, i.tz);
+            return {
+              trip_id: tripId,
+              kind: i.kind,
+              title: i.title,
+              starts_at: startsAt.toISOString(),
+              local_timezone: i.tz,
+              from_airport: i.from ?? null,
+              to_airport: i.to ?? null,
+              booking_ref: i.bookingRef ?? null,
+              // Online check-in u většiny aerolinek 24 h před odletem.
+              checkin_opens_at: i.kind === 'flight' ? new Date(startsAt.getTime() - 24 * 3600 * 1000).toISOString() : null,
+              needs_review: i.timeGuessed,
+            };
+          }),
+        );
+        await reload();
+        return true;
+      } catch {
+        setError('Položky se nepodařilo uložit.');
+        return false;
+      }
+    },
+    [reload],
+  );
+
   const deleteScheduleItem = useCallback((id: string) => run(() => remove('schedule_items', [id])), [run]);
   const confirmScheduleItem = useCallback((id: string) => run(() => update('schedule_items', [id], { needs_review: false })), [run]);
 
@@ -444,6 +479,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     createTrip,
     deleteTrip,
     addScheduleItem,
+    addScheduleItems,
     deleteScheduleItem,
     confirmScheduleItem,
     saveDocument,

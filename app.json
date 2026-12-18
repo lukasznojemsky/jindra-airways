@@ -41,6 +41,13 @@
         {
           "color": "#0B2545"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Aplikace potřebuje fotoaparát, abyste mohli vyfotit rezervaci od cestovky.",
+          "photosPermission": "Aplikace potřebuje přístup k fotkám, abyste mohli vybrat fotku rezervace."
+        }
       ]
     ],
     "experiments": {
