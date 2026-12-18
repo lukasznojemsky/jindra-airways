@@ -48,7 +48,8 @@
           "cameraPermission": "Aplikace potřebuje fotoaparát, abyste mohli vyfotit rezervaci od cestovky.",
           "photosPermission": "Aplikace potřebuje přístup k fotkám, abyste mohli vybrat fotku rezervace."
         }
-      ]
+      ],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ],
     "experiments": {
       "typedRoutes": false,

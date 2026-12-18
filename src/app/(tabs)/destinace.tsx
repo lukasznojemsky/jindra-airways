@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GuideCard } from '@/components/guide-card';
+import { LocalGuideCard } from '@/components/local-guide-card';
 import { Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { guideFor, mzvUrl } from '@/lib/guide';
 import { countryCurrency, countryName, flag, getAirport } from '@/lib/places';
@@ -47,6 +48,7 @@ export default function DestinationScreen() {
         subtitle={`${airport?.city ?? ''}${airport ? ` · čas ${shift === 0 ? 'stejný jako v Praze' : `${signedHours(shift)} oproti Praze`}` : ''}`}
       />
       <View style={ui.body}>
+        <LocalGuideCard trip={trip} />
         <GuideCard tripId={trip.id} />
 
         {currency && currency !== 'CZK' ? (

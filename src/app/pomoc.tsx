@@ -1,4 +1,6 @@
+import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,9 +16,26 @@ export default function HelpScreen() {
   const c = { speechLang: g.language.speech, phrases: g.language.phrases };
   const ambulance = g.emergency.find((e) => e.label === 'Záchranka') ?? g.emergency[0];
 
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [noVoice, setNoVoice] = useState(false);
+
+  useEffect(() => {
+    // iPhone jinak řeč ztlumí, když je zapnutý přepínač ticha.
+    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(() => {});
+    const prefix = c.speechLang.split('-')[0].toLowerCase();
+    Speech.getAvailableVoicesAsync()
+      .then((voices) => setNoVoice(voices.length > 0 && !voices.some((v) => v.language.toLowerCase().replace('_', '-').startsWith(prefix))))
+      .catch(() => {});
+    return () => {
+      Speech.stop();
+    };
+  }, [c.speechLang]);
+
   const play = (text: string) => {
     Speech.stop();
-    Speech.speak(text, { language: c.speechLang, rate: 0.85 });
+    setPlaying(text);
+    const done = () => setPlaying((p) => (p === text ? null : p));
+    Speech.speak(text, { language: c.speechLang, rate: 0.85, volume: 1, onDone: done, onStopped: done, onError: done });
   };
 
   return (
@@ -36,13 +55,22 @@ export default function HelpScreen() {
       </View>
       <ScrollView contentContainerStyle={ui.body}>
         <Text style={ui.muted}>Ťukněte na Přehrát a ukažte telefon. Fráze jsou v jazyce cíle cesty ({g.language.name}).</Text>
+        {noVoice ? (
+          <Card>
+            <Text style={ui.strong}>V telefonu chybí hlas pro {g.language.name}.</Text>
+            <Text style={ui.muted}>
+              iPhone: Nastavení → Zpřístupnění → Předčítaný obsah → Hlasy → {g.language.name}, stáhnout. Android: Nastavení → Převod textu na řeč → nainstalovat hlasová data.
+              Do té doby frázi prostě ukažte, je napsaná velkým písmem.
+            </Text>
+          </Card>
+        ) : null}
         {c.phrases.map((p) => (
           <Card key={p.cs} style={s.phrase}>
             <View style={{ flex: 1 }}>
               <Text style={s.cs}>{p.cs}</Text>
               <Text style={s.local}>{p.local}</Text>
             </View>
-            <Button title="Přehrát" onPress={() => play(p.local)} />
+            <Button title={playing === p.local ? 'Hraje…' : 'Přehrát'} onPress={() => play(p.local)} />
           </Card>
         ))}
       </ScrollView>

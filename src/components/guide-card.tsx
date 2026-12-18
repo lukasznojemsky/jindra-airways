@@ -9,6 +9,8 @@ import { Button, Card, Label, styles as ui } from './ui';
 
 type Guide = {
   shrnuti: string;
+  misto?: string;
+  mistni_tipy?: string[];
   vstup: string;
   zdravi: string;
   bezpecnost: string;
@@ -41,7 +43,7 @@ export function GuideCard({ tripId }: { tripId: string }) {
       .eq('trip_id', tripId)
       .maybeSingle()
       .then(({ data }) => {
-        if (data) {
+        if (data && (data.content as any)?.shrnuti) {
           setGuide(data.content as Guide);
           setCreatedAt(data.created_at);
         }
@@ -80,8 +82,8 @@ export function GuideCard({ tripId }: { tripId: string }) {
   if (!guide) {
     return (
       <Card style={{ gap: 10 }}>
-        <Label>Aktuální průvodce</Label>
-        <Text style={ui.muted}>Claude dohledá na webu vstupní podmínky, očkování, bezpečnost a tipy přímo pro termín této cesty.</Text>
+        <Label>Průvodce zemí</Label>
+        <Text style={ui.muted}>Claude dohledá na webu vstupní podmínky, očkování, bezpečnost a tipy a triky přímo pro místo, kde budete bydlet.</Text>
         {error ? <Text style={{ color: colors.red }}>{error}</Text> : null}
         <Button title="Připravit průvodce" onPress={() => load(false)} />
       </Card>
@@ -90,8 +92,20 @@ export function GuideCard({ tripId }: { tripId: string }) {
 
   return (
     <Card style={{ gap: 10 }}>
-      <Label>Aktuální průvodce od Clauda</Label>
+      <Label>Průvodce zemí od Clauda</Label>
       <Text style={{ fontSize: 15, lineHeight: 22, color: colors.text }}>{guide.shrnuti}</Text>
+      {guide.mistni_tipy?.length ? (
+        <View style={{ gap: 2 }}>
+          <Text style={ui.strong}>Tipy a triky{guide.misto ? `: ${guide.misto}` : ' pro místo'}</Text>
+          {guide.mistni_tipy.map((t) => (
+            <Text key={t} style={{ fontSize: 15, lineHeight: 22, color: colors.text }}>
+              • {t}
+            </Text>
+          ))}
+        </View>
+      ) : (
+        <Button title="Doplnit tipy pro konkrétní místo" variant="light" onPress={() => load(true)} />
+      )}
       {open ? (
         <>
           {sections.map((s) =>
@@ -104,7 +118,7 @@ export function GuideCard({ tripId }: { tripId: string }) {
           )}
           {guide.tipy?.length ? (
             <View style={{ gap: 2 }}>
-              <Text style={ui.strong}>Tipy</Text>
+              <Text style={ui.strong}>Tipy pro termín cesty</Text>
               {guide.tipy.map((t) => (
                 <Text key={t} style={{ fontSize: 15, lineHeight: 22, color: colors.text }}>
                   • {t}
