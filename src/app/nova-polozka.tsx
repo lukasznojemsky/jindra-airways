@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { AirportField, Chips, DateField, Field, TimeField } from '@/components/form';
 import { Button, Card, ScreenHeader, styles as ui } from '@/components/ui';
 import { countryName, getAirport } from '@/lib/places';
 import { scheduleKinds, type ScheduleKind } from '@/state/data';
+import { goBack } from '@/lib/nav';
 import { useStore } from '@/state/store';
 
 const checkinOptions = [
@@ -53,13 +54,13 @@ export default function NewScheduleItemScreen() {
       checkinHoursBefore: isFlight ? Number(checkin) || null : null,
     });
     setBusy(false);
-    router.back();
+    goBack();
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-        <ScreenHeader kicker={trip.name} title="Nová položka" onBack={() => router.back()} />
+        <ScreenHeader kicker={trip.name} title="Nová položka" onBack={goBack} />
         <View style={ui.body}>
           <Card style={{ gap: 14 }}>
             <Chips value={kind} onChange={setKind} options={scheduleKinds.map((k) => ({ value: k.kind, label: k.label }))} />

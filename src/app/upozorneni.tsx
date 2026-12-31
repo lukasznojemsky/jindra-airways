@@ -1,16 +1,48 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { ensurePermission } from '@/lib/notify';
+import { isWeb } from '@/lib/platform';
 import { travelers } from '@/state/data';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 type Planned = { id: string; title: string; when: string };
 
-export default function NotificationSettingsScreen() {
+// V prohlížeči jen vysvětlení, upozornění plánují telefony.
+export default isWeb ? WebNotificationScreen : NotificationSettingsScreen;
+
+function WebNotificationScreen() {
+  return (
+    <ScrollView style={ui.screen}>
+      <ScreenHeader title="Upozornění" subtitle="Odlety, check-in, checklist, doklady a léky" onBack={goBack} />
+      <View style={ui.body}>
+        <Card style={{ gap: 6 }}>
+          <Label>Upozornění chodí do telefonů</Label>
+          <Text style={s.text}>Co na počítači naplánujete, na to telefony upozorní samy. Stačí na nich aplikaci občas otevřít, ať si změny načte.</Text>
+        </Card>
+        <WhenCard />
+      </View>
+    </ScrollView>
+  );
+}
+
+function WhenCard() {
+  return (
+        <Card style={{ gap: 6 }}>
+          <Label>Kdy přijde upozornění</Label>
+          <Text style={s.text}>• den a 3 hodiny před každým odletem</Text>
+          <Text style={s.text}>• když se otevře online check-in</Text>
+          <Text style={s.text}>• týden před cestou, pokud zbývá něco v checklistu</Text>
+          <Text style={s.text}>• měsíc před koncem platnosti dokladu</Text>
+          <Text style={s.text}>• na léky podle nastavených časů</Text>
+        </Card>
+  );
+}
+
+function NotificationSettingsScreen() {
   const { me, setMe } = useStore();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [planned, setPlanned] = useState<Planned[]>([]);
@@ -36,7 +68,7 @@ export default function NotificationSettingsScreen() {
 
   return (
     <ScrollView style={ui.screen}>
-      <ScreenHeader title="Upozornění" subtitle="Odlety, check-in, checklist, doklady a léky" onBack={() => router.back()} />
+      <ScreenHeader title="Upozornění" subtitle="Odlety, check-in, checklist, doklady a léky" onBack={goBack} />
       <View style={ui.body}>
         <Card style={{ gap: 10 }}>
           <Label>Komu patří tento telefon</Label>
@@ -57,14 +89,7 @@ export default function NotificationSettingsScreen() {
           </Card>
         ) : null}
 
-        <Card style={{ gap: 6 }}>
-          <Label>Kdy přijde upozornění</Label>
-          <Text style={s.text}>• den a 3 hodiny před každým odletem</Text>
-          <Text style={s.text}>• když se otevře online check-in</Text>
-          <Text style={s.text}>• týden před cestou, pokud zbývá něco v checklistu</Text>
-          <Text style={s.text}>• měsíc před koncem platnosti dokladu</Text>
-          <Text style={s.text}>• na léky podle nastavených časů</Text>
-        </Card>
+        <WhenCard />
 
         <Button
           title="Vyzkoušet upozornění (za 5 vteřin)"

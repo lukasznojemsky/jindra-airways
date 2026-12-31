@@ -28,7 +28,7 @@ export function LoginScreen() {
         <Text style={s.title}>JINDRA AIRWAYS</Text>
         <Text style={s.tagline}>MALÁ VELKÁ CESTOVKA</Text>
       </View>
-      <Card style={{ gap: 10 }}>
+      <Card style={{ gap: 10, width: '100%', maxWidth: 440, alignSelf: 'center' }}>
         <Text style={s.heading}>Odbavení</Text>
         <Label>E-mail</Label>
         <TextInput

@@ -4,6 +4,8 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } 
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { confirmDelete } from '@/components/form';
 import { IconTick } from '@/components/icons';
+import { Columns, DeleteCross, deleteHint } from '@/components/layout';
+import { isWeb } from '@/lib/platform';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { countryName } from '@/lib/places';
 import { travelers, type ChecklistItem } from '@/state/data';
@@ -56,6 +58,7 @@ function Items({ items }: { items: ChecklistItem[] }) {
                     <Text style={[ui.strong, { fontWeight: '600' }, item.done && { color: colors.muted }]}>{item.text}</Text>
                     <Text style={ui.muted}>{item.done ? `Odškrtl(a): ${item.doneBy ?? ''}` : 'Zatím nehotovo'}</Text>
                   </View>
+                  <DeleteCross what={item.text} onPress={() => confirmDelete(item.text, () => deleteItem(item.id))} />
                 </Pressable>
               ))}
           </Card>
@@ -74,6 +77,12 @@ export default function ChecklistScreen() {
   const done = checklist.filter((i) => i.done).length;
   const homeDone = homeItems.filter((i) => i.done).length;
 
+  const add = () => {
+    const home = !trip || target === 'home';
+    if (draft.trim()) addItem(draft.trim(), home ? 'Domov' : 'Ostatní', home);
+    setDraft('');
+  };
+
   return (
     <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
       <ScreenHeader
@@ -91,8 +100,15 @@ export default function ChecklistScreen() {
           ))}
         </View>
 
+        <Columns
+          left={
+            <>
         {trip ? <Items items={tripItems} /> : <Text style={ui.muted}>Checklist na cestu se připraví po založení cesty.</Text>}
 
+            </>
+          }
+          right={
+            <>
         <View style={s.homeHead}>
           <Text style={s.homeTitle}>🏠 Domov před odjezdem</Text>
           <Text style={ui.muted}>
@@ -104,7 +120,7 @@ export default function ChecklistScreen() {
 
         <Card style={{ gap: 10 }}>
           <Label>Nová položka</Label>
-          <TextInput value={draft} onChangeText={setDraft} placeholder="Např. nabíječka na telefon" placeholderTextColor={colors.muted} style={s.input} accessibilityLabel="Nová položka checklistu" />
+          <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={isWeb ? add : undefined} placeholder="Např. nabíječka na telefon" placeholderTextColor={colors.muted} style={s.input} accessibilityLabel="Nová položka checklistu" />
           <View style={s.who}>
             {(trip ? (['trip', 'home'] as const) : (['home'] as const)).map((t) => (
               <Pressable key={t} onPress={() => setTarget(t)} accessibilityRole="button" style={[s.pill, (target === t || !trip) && s.pillOn, { borderWidth: 2, borderColor: colors.line }]}>
@@ -114,14 +130,13 @@ export default function ChecklistScreen() {
           </View>
           <Button
             title="+ Přidat položku"
-            onPress={() => {
-              const home = !trip || target === 'home';
-              if (draft.trim()) addItem(draft.trim(), home ? 'Domov' : 'Ostatní', home);
-              setDraft('');
-            }}
+            onPress={add}
           />
         </Card>
-        <Text style={[ui.muted, { textAlign: 'center' }]}>Položku smažete podržením prstu. Změny uvidí hned i druhý telefon.</Text>
+        <Text style={[ui.muted, { textAlign: 'center' }]}>{deleteHint('Položku')} Změny uvidí hned i {isWeb ? 'telefony' : 'druhý telefon'}.</Text>
+            </>
+          }
+        />
       </View>
     </ScrollView>
   );

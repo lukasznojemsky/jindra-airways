@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { CNB_URL, parseCnb, type Rates } from './cnb';
+import { BACKUP_RATES_URL, CNB_API_URL, CNB_URL, parseBackupRates, parseCnb, parseCnbApi, type Rates } from './cnb';
 import { commonsInfoUrl, creditFromCommons, photoFromSummary, summaryUrl, type PlacePhoto } from './photo';
+import { isWeb } from './platform';
 import { parseWeather, weatherUrl, type Weather } from './weather';
 
 // Data z internetu s malou mezipamětí v telefonu (když zrovna nejde síť, ukáže se poslední známé).
@@ -19,10 +20,21 @@ async function cached<T>(key: string, maxAgeMs: number, load: () => Promise<T>):
   }
 }
 
+async function webRates(): Promise<Rates> {
+  try {
+    const res = await fetch(CNB_API_URL);
+    if (res.ok) return parseCnbApi(await res.json());
+  } catch {}
+  const res = await fetch(BACKUP_RATES_URL);
+  if (!res.ok) throw new Error(String(res.status));
+  return parseBackupRates(await res.json());
+}
+
 export function useRates(): Rates | null {
   const [rates, setRates] = useState<Rates | null>(null);
   useEffect(() => {
     cached('cnb-rates', 6 * 3600 * 1000, async () => {
+      if (isWeb) return webRates();
       const res = await fetch(CNB_URL);
       if (!res.ok) throw new Error(String(res.status));
       return parseCnb(await res.text());

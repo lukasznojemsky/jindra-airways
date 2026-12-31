@@ -7,6 +7,7 @@ import { countryName, getAirport } from '@/lib/places';
 import { tripTypes, type TripType } from '@/lib/templates';
 import { addDays, isoDay } from '@/lib/time';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 export default function NewTripScreen() {
@@ -33,7 +34,7 @@ export default function NewTripScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-        <ScreenHeader kicker="Nová cesta" title="Kam to bude?" onBack={() => router.back()} />
+        <ScreenHeader kicker="Nová cesta" title="Kam to bude?" onBack={goBack} />
         <View style={ui.body}>
           <Card style={{ gap: 14 }}>
             <AirportField label="Cílové letiště" value={dest} onChange={setDest} />

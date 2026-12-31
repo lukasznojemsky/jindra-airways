@@ -2,9 +2,11 @@ import { router } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { IconCheck, IconDeck, IconGlobe, IconMore, IconTrips } from '@/components/icons';
+import { isWeb, useWide } from '@/lib/platform';
 import { colors } from '@/theme';
 
 export default function TabsLayout() {
+  const wide = useWide();
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -14,7 +16,8 @@ export default function TabsLayout() {
           tabBarActiveTintColor: colors.navy,
           tabBarInactiveTintColor: '#6B7A90',
           tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-          tabBarStyle: { backgroundColor: '#fff', borderTopColor: '#D5DDE8' },
+          // Na počítači je místo spodní lišty postranní menu.
+          tabBarStyle: wide ? { display: 'none' } : { backgroundColor: '#fff', borderTopColor: '#D5DDE8', ...(isWeb ? { height: 62, paddingBottom: 6 } : null) },
         }}>
         <Tabs.Screen name="index" options={{ title: 'Deska', tabBarIcon: ({ color }) => <IconDeck color={String(color)} /> }} />
         <Tabs.Screen name="cesty" options={{ title: 'Cesty', tabBarIcon: ({ color }) => <IconTrips color={String(color)} /> }} />
@@ -22,14 +25,14 @@ export default function TabsLayout() {
         <Tabs.Screen name="destinace" options={{ title: 'Destinace', tabBarIcon: ({ color }) => <IconGlobe color={String(color)} /> }} />
         <Tabs.Screen name="vice" options={{ title: 'Více', tabBarIcon: ({ color }) => <IconMore color={String(color)} /> }} />
       </Tabs>
-      {/* Tlačítko Pomoc je vidět vždy */}
-      <Pressable
+      {/* Tlačítko Pomoc je vidět vždy (na počítači je v postranním menu) */}
+      {wide ? null : <Pressable
         onPress={() => router.push('/pomoc')}
         accessibilityRole="button"
         accessibilityLabel="Pomoc"
         style={styles.help}>
         <Text style={styles.helpText}>POMOC</Text>
-      </Pressable>
+      </Pressable>}
     </View>
   );
 }

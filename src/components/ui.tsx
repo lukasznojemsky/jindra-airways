@@ -56,7 +56,7 @@ export function ScreenHeader({
 }) {
   const insets = useSafeAreaInsets();
   const body = (
-    <>
+    <View style={styles.headerInner}>
       {onBack ? (
         <Pressable onPress={onBack} accessibilityRole="button" style={styles.back} hitSlop={12}>
           <Text style={styles.backText}>‹ Zpět</Text>
@@ -65,7 +65,7 @@ export function ScreenHeader({
       {kicker ? <Label color={colors.gold}>{kicker}</Label> : null}
       <Text style={styles.headerTitle}>{title}</Text>
       {subtitle ? <Text style={styles.headerSubtitle}>{subtitle}</Text> : null}
-    </>
+    </View>
   );
   if (photo !== undefined) {
     return (
@@ -109,10 +109,14 @@ export function Button({
   );
 }
 
+/** Nejširší obsah na velké obrazovce, na telefonu se neuplatní. */
+export const CONTENT_WIDTH = 1120;
+
 export const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius.card, padding: 16, ...shadow },
   label: { fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', color: colors.muted },
   header: { paddingHorizontal: 20, paddingBottom: 20 },
+  headerInner: { width: '100%', maxWidth: CONTENT_WIDTH - 40, alignSelf: 'center' },
   headerTitle: { color: '#fff', fontSize: 26, fontWeight: '800', marginTop: 4 },
   headerSubtitle: { color: colors.onNavyMuted, fontSize: 14, marginTop: 2 },
   back: { minHeight: 32, justifyContent: 'center', marginBottom: 4 },
@@ -121,7 +125,7 @@ export const styles = StyleSheet.create({
   buttonOutline: { borderWidth: 2, borderStyle: 'dashed', borderColor: colors.lineStrong, backgroundColor: colors.card },
   buttonText: { fontWeight: '700', fontSize: 16 },
   screen: { flex: 1, backgroundColor: colors.bg },
-  body: { padding: 16, gap: 12, paddingBottom: 120 },
+  body: { padding: 16, gap: 12, paddingBottom: 120, width: '100%', maxWidth: CONTENT_WIDTH, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
   strong: { fontWeight: '700', fontSize: 15, color: colors.text },
   muted: { fontSize: 13, color: colors.muted },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GuideCard } from '@/components/guide-card';
 import { LocalGuideCard } from '@/components/local-guide-card';
+import { Columns } from '@/components/layout';
 import { Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { guideFor, mzvUrl } from '@/lib/guide';
 import { countryCurrency, countryName, flag, getAirport } from '@/lib/places';
@@ -50,8 +51,15 @@ export default function DestinationScreen() {
         subtitle={`${airport?.city ?? ''}${airport ? ` · čas ${shift === 0 ? 'stejný jako v Praze' : `${signedHours(shift)} oproti Praze`}` : ''}`}
       />
       <View style={ui.body}>
+        <Columns
+          left={
+            <>
         <LocalGuideCard trip={trip} />
         <GuideCard tripId={trip.id} />
+            </>
+          }
+          right={
+            <>
 
         {currency && currency !== 'CZK' ? (
           <Card>
@@ -63,7 +71,7 @@ export default function DestinationScreen() {
             </View>
             <Text style={ui.muted}>
               {rate
-                ? `Kurz ČNB ${rates?.date ?? ''}: 1 ${currency} = ${fmt(rate)} Kč`
+                ? `${rates?.source ?? 'Kurz ČNB'} ${rates?.date ?? ''}: 1 ${currency} = ${fmt(rate)} Kč`
                 : rates
                   ? 'ČNB tuto měnu v denním kurzu nevede. Pomůže kurz v bance nebo směnárně.'
                   : 'Načítám kurz ČNB…'}
@@ -126,6 +134,9 @@ export default function DestinationScreen() {
             <Text style={{ color: colors.navy2, fontWeight: '700' }}>Ověřit aktuální podmínky na stránkách MZV ›</Text>
           </Pressable>
         </Card>
+            </>
+          }
+        />
       </View>
     </ScrollView>
   );

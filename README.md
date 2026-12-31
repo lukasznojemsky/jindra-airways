@@ -1,6 +1,6 @@
 # Jindra Airways ✈
 
-Soukromá cestovní aplikace pro Jirku a Drahu („malá velká cestovka“). iPhone i Android z jednoho kódu.
+Soukromá cestovní aplikace pro Jirku a Drahu („malá velká cestovka“). iPhone, Android i web pro počítač z jednoho kódu.
 
 Návrh a rozhodnutí: [specifikace](https://claude.ai/artifact/Wj9YpU8ZmH2QjoTgxTXHDa) · [klikací prototyp](https://claude.ai/artifact/35yUMQ41NQXCs9dwjiMdWa)
 
@@ -44,5 +44,17 @@ npx expo start      # naskenujte QR kód aplikací Expo Go
 npm test            # testy výpočtů
 npm run typecheck   # kontrola typů
 ```
+
+## Verze pro počítač (web)
+
+Stejný účet a stejná data jako v telefonech, změny se propisují hned. Od šířky okna 900 px má postranní menu a dva sloupce, v užším okně vypadá jako mobilní aplikace. V Chromu a Edge jde nainstalovat jako program (ikona v adresním řádku).
+
+```bash
+npm run web          # vývoj v prohlížeči
+npm run build:web    # hotový web do složky dist
+npx eas-cli deploy   # zkušební adresa na Expo Hosting, s --prod ostrá
+```
+
+Upozornění a focení rezervací zůstávají jen v telefonech, na počítači se rezervace vybírá nebo přetahuje jako soubor.
 
 Struktura: obrazovky v `src/app/`, sdílený stav v `src/state/`, výpočty v `src/lib/`, barvy v `src/theme.ts`.

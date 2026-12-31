@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { getAirport, searchAirports, flag, countryName } from './places.ts';
 import { zonedToUtc, timeIn, hoursFromPrague } from './time.ts';
 import { historyStats, badgesFor, distanceKm } from './history.ts';
-import { parseCnb } from './cnb.ts';
+import { parseBackupRates, parseCnb, parseCnbApi } from './cnb.ts';
 import { remindersFor, nextStep } from './reminders.ts';
 import { medTimeIn, shiftTime } from './meds.ts';
 import { checklistFor } from './templates.ts';
@@ -82,4 +82,13 @@ test('checklist podle typu a země', () => {
   assert.ok(hr.includes('Občanky nebo pasy'));
   assert.ok(!hr.includes('Adaptér do zásuvky'));
   assert.match(guideFor('US').entry, /ESTA/);
+});
+
+test('kurzy pro web: API ČNB a záložní zdroj', () => {
+  const cnb = parseCnbApi({ rates: [{ validFor: '2026-12-31', amount: 100, currencyCode: 'THB', rate: 65 }] });
+  assert.equal(cnb.date, '31.12.2026');
+  assert.equal(cnb.czkPer.THB, 0.65);
+  const backup = parseBackupRates({ time_last_update_unix: Date.UTC(2026, 11, 31) / 1000, rates: { CZK: 1, EUR: 0.04 } });
+  assert.equal(backup.date, '31.12.2026');
+  assert.equal(backup.czkPer.EUR, 25);
 });

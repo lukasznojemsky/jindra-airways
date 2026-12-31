@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { distanceKm, type FlightEntry } from '@/lib/history';
 import {
   checklistFromRow,
@@ -192,6 +193,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supabase?.removeChannel(channel);
     };
   }, [live, session, reload, reloadSoon]);
+
+  // Po návratu do aplikace nebo na záložku v prohlížeči načíst, co se mezitím změnilo jinde
+  // (uspaný telefon ani počítač změny v reálném čase nedostane).
+  useEffect(() => {
+    if (!live || !session) return;
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && reloadSoon());
+    return () => sub.remove();
+  }, [live, session, reloadSoon]);
 
   // Ukázkový režim: naplnit paměť ukázkovými daty.
   useEffect(() => {

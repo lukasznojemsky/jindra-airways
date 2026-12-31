@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Chips, DateField, confirmDelete } from '@/components/form';
@@ -8,6 +7,7 @@ import { guideFor } from '@/lib/guide';
 import { addDays, czDate, isoDay } from '@/lib/time';
 import { documentKinds, type DocumentKind, type TravelDocument } from '@/state/data';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 const statusInfo: Record<DocStatus, { color: string; text: string }> = {
@@ -27,7 +27,7 @@ export default function DocumentsScreen() {
 
   return (
     <ScrollView style={ui.screen}>
-      <ScreenHeader title="Doklady" subtitle="Ukládá se jen platnost. Žádné fotky, skeny ani čísla." onBack={() => router.back()} />
+      <ScreenHeader title="Doklady" subtitle="Ukládá se jen platnost. Žádné fotky, skeny ani čísla." onBack={goBack} />
       <View style={ui.body}>
         {documents.length ? (
           <Card style={{ paddingVertical: 4 }}>

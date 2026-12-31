@@ -1,12 +1,14 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { showDialog } from '@/components/dialog';
 import { AirportField, Field, confirmDelete } from '@/components/form';
+import { Columns, DeleteCross, deleteHint } from '@/components/layout';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { loyaltyFor } from '@/lib/geo';
 import { badgesFor, distanceKm, historyStats } from '@/lib/history';
 import { countryName, flag, getAirport } from '@/lib/places';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 const km = (n: number) => `${n.toLocaleString('cs-CZ')} km`;
@@ -38,8 +40,11 @@ export default function LoyaltyScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-        <ScreenHeader kicker="Věrnostní program Jindra Airways" title={l.level.name} subtitle={`${km(stats.totalKm)} nalétáno spolu`} background={colors.navy2} onBack={() => router.back()} />
+        <ScreenHeader kicker="Věrnostní program Jindra Airways" title={l.level.name} subtitle={`${km(stats.totalKm)} nalétáno spolu`} background={colors.navy2} onBack={goBack} />
         <View style={ui.body}>
+          <Columns
+            left={
+              <>
           {l.next ? (
             <Card>
               <Label>Další úroveň: {l.next.name}</Label>
@@ -73,7 +78,7 @@ export default function LoyaltyScreen() {
           <Label>Odznaky</Label>
           <View style={s.badges}>
             {badges.map((b) => (
-              <Pressable key={b.title} style={s.badgeWrap} onPress={() => Alert.alert(b.title, b.detail)} accessibilityRole="button">
+              <Pressable key={b.title} style={s.badgeWrap} onPress={() => showDialog(b.title, b.detail)} accessibilityRole="button">
                 <Card style={s.badge}>
                   <View style={[s.medal, { backgroundColor: b.earned ? colors.gold : colors.line }]}>
                     <Text style={{ fontWeight: '800', fontSize: 18, color: b.earned ? colors.navy : colors.muted }}>{b.earned ? '★' : '?'}</Text>
@@ -119,6 +124,10 @@ export default function LoyaltyScreen() {
             </>
           ) : null}
 
+              </>
+            }
+            right={
+              <>
           <Label>Zapsané lety</Label>
           {adding ? (
             <Card style={{ gap: 12 }}>
@@ -139,7 +148,7 @@ export default function LoyaltyScreen() {
             variant="light"
             onPress={async () => {
               const n = await importTripFlights();
-              Alert.alert('Historie letů', n ? `Přidáno letů: ${n}` : 'Všechny lety z proběhlých cest už jsou zapsané.');
+              showDialog('Historie letů', n ? `Přidáno letů: ${n}` : 'Všechny lety z proběhlých cest už jsou zapsané.');
             }}
           />
           {list.length ? (
@@ -151,12 +160,16 @@ export default function LoyaltyScreen() {
                     {getAirport(f.from)?.city ?? f.from} → {getAirport(f.to)?.city ?? f.to}
                   </Text>
                   <Text style={ui.muted}>{km(f.km)}</Text>
+                  <DeleteCross what={`let ${f.from} → ${f.to}`} onPress={() => confirmDelete(`let ${f.from} → ${f.to}`, () => deleteFlight(f.id))} />
                 </Pressable>
               ))}
             </Card>
           ) : null}
           {sorted.length > 8 ? <Button title={showAll ? 'Ukázat méně' : `Ukázat všech ${sorted.length} letů`} variant="light" onPress={() => setShowAll(!showAll)} /> : null}
-          <Text style={[ui.muted, { textAlign: 'center' }]}>Kilometry se počítají vzdušnou čarou. Let smažete podržením prstu.</Text>
+          <Text style={[ui.muted, { textAlign: 'center' }]}>Kilometry se počítají vzdušnou čarou. {deleteHint('Let')}</Text>
+              </>
+            }
+          />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

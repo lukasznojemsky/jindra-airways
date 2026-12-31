@@ -1,9 +1,11 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Alert, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { createElement, useState, type ChangeEvent } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { airportLabel, getAirport, searchAirports } from '@/lib/places';
+import { isWeb } from '@/lib/platform';
 import { czDate, isoDay } from '@/lib/time';
 import { colors } from '@/theme';
+import { showDialog } from './dialog';
 import { Button, Label } from './ui';
 
 // Ovládací prvky formulářů: velké, čitelné, s českými popisky.
@@ -81,11 +83,30 @@ function Picker({ label, display, mode, value, onPick }: { label: string; displa
   );
 }
 
+// V prohlížeči se použije jeho vlastní výběr data a času (kalendář i psaní z klávesnice).
+function WebPicker({ label, mode, value, onChange }: { label: string; mode: 'date' | 'time'; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={{ gap: 6, flex: 1 }}>
+      <Label>{label}</Label>
+      {createElement('input', {
+        type: mode,
+        value,
+        'aria-label': label,
+        required: true,
+        onChange: (e: ChangeEvent<HTMLInputElement>) => e.target.value && onChange(e.target.value),
+        style: { boxSizing: 'border-box', width: '100%', minHeight: 50, border: '2px solid #D5DDE8', borderRadius: 10, padding: 12, font: '600 17px system-ui, sans-serif', color: colors.text, background: '#fff' },
+      })}
+    </View>
+  );
+}
+
 export function DateField({ label, value, onChange }: { label: string; value: string; onChange: (day: string) => void }) {
+  if (isWeb) return <WebPicker label={label} mode="date" value={value} onChange={onChange} />;
   return <Picker label={label} mode="date" display={czDate(value)} value={toDate(value)} onPick={(d) => onChange(isoDay(d))} />;
 }
 
 export function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
+  if (isWeb) return <WebPicker label={label} mode="time" value={value} onChange={onChange} />;
   return <Picker label={label} mode="time" display={value} value={toDate('2027-01-01', value)} onPick={(d) => onChange(`${pad(d.getHours())}:${pad(d.getMinutes())}`)} />;
 }
 
@@ -128,7 +149,7 @@ export function AirportField({ label, value, onChange }: { label: string; value?
 }
 
 export function confirmDelete(what: string, onOk: () => void) {
-  Alert.alert('Smazat?', `Opravdu smazat: ${what}?`, [
+  showDialog('Smazat?', `Opravdu smazat: ${what}?`, [
     { text: 'Ne', style: 'cancel' },
     { text: 'Smazat', style: 'destructive', onPress: onOk },
   ]);

@@ -22,7 +22,8 @@
       "package": "cz.jindraairways.app"
     },
     "web": {
-      "output": "server",
+      "output": "single",
+      "lang": "cs",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -54,6 +55,12 @@
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "847f42db-d8ec-45bb-b96b-5c0f6cc37dc8"
+      }
+    },
+    "owner": "ladron_cze"
   }
 }
