@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Chips, Field, TimeField, confirmDelete } from '@/components/form';
@@ -8,6 +7,7 @@ import { getAirport } from '@/lib/places';
 import { hoursFromPrague, signedHours } from '@/lib/time';
 import type { Traveler } from '@/state/data';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 type Draft = { id?: string; holder: Traveler; name: string; timesHome: string[]; mode: MedMode };
@@ -43,7 +43,7 @@ export default function MedsScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-        <ScreenHeader title="Léky a připomínky" subtitle={dest && shift !== 0 ? `${dest.city}: ${signedHours(shift)} oproti Praze` : 'Připomínky podle času doma i na cestě'} onBack={() => router.back()} />
+        <ScreenHeader title="Léky a připomínky" subtitle={dest && shift !== 0 ? `${dest.city}: ${signedHours(shift)} oproti Praze` : 'Připomínky podle času doma i na cestě'} onBack={goBack} />
         <View style={ui.body}>
           {meds.length ? <Card style={{ paddingVertical: 0 }}>{meds.map(row)}</Card> : null}
 

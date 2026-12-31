@@ -1,16 +1,19 @@
 import { router } from 'expo-router';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoardingPass } from '@/components/boarding-pass';
+import { showDialog } from '@/components/dialog';
 import { LogoMark } from '@/components/icons';
+import { Columns } from '@/components/layout';
 import { PhotoHero } from '@/components/photo-hero';
 import { TripProgress } from '@/components/trip-progress';
 import { tripDay } from '@/lib/countdown';
 import { currentStop, stopsFor } from '@/lib/stops';
+import { isWeb, useWide } from '@/lib/platform';
 import { usePlacePhoto, useWeather } from '@/lib/use-online';
 import { EmptyTrip } from '@/components/empty-trip';
-import { Card, Label, styles as ui } from '@/components/ui';
+import { Card, CONTENT_WIDTH, Label, styles as ui } from '@/components/ui';
 import { dateRange } from '@/lib/format';
 import { daysUntil, documentStatus } from '@/lib/documents';
 import { loyaltyFor } from '@/lib/geo';
@@ -19,12 +22,14 @@ import { historyStats } from '@/lib/history';
 import { countryName, getAirport } from '@/lib/places';
 import { nextStep } from '@/lib/reminders';
 import { czDate, isoDay, timeIn } from '@/lib/time';
+import type { Trip } from '@/state/data';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
 export default function DeckScreen() {
   const insets = useSafeAreaInsets();
   const { trip, checklist, documents, flights, error } = useStore();
+  const wide = useWide();
   const today = new Date();
   const days = trip ? daysUntil(trip.startDate, today) : null;
   const guide = guideFor(trip?.countryCode);
@@ -53,11 +58,12 @@ export default function DeckScreen() {
   return (
     <ScrollView style={ui.screen} contentContainerStyle={{ paddingBottom: 120 }}>
       <PhotoHero photo={photo} style={[s.hero, { paddingTop: insets.top + 20 }, photo ? { minHeight: 300 + insets.top } : null]}>
-        <View style={s.brand}>
+        {wide ? null : <View style={s.brand}>
           <LogoMark size={32} />
           <Text style={s.brandText}>JINDRA AIRWAYS</Text>
-        </View>
+        </View>}
         <View style={{ flex: 1 }} />
+        <View style={s.heroInner}>
         {place ? (
           <Animated.Text entering={FadeIn.duration(600)} key={place} style={s.place}>
             {place}
@@ -69,9 +75,13 @@ export default function DeckScreen() {
         <Animated.Text entering={FadeInDown.duration(500).delay(150)} style={s.countdown}>
           {days === null ? 'Kam poletíme příště?' : days > 4 ? `Do odletu zbývá ${days} dní` : days > 1 ? `Do odletu zbývají ${days} dny` : days === 1 ? 'Zítra se letí!' : days === 0 ? 'Dnes se letí!' : onTrip ? 'Užívejte si dovolenou!' : 'Vítejte doma!'}
         </Animated.Text>
+        </View>
       </PhotoHero>
 
       <View style={s.content}>
+        <Columns
+          left={
+            <>
         {trip && nextFlight ? (
           <BoardingPass flight={nextFlight} now={today} />
         ) : trip ? (
@@ -114,6 +124,11 @@ export default function DeckScreen() {
 
         {progress ? <TripProgress day={progress.day} total={progress.total} place={place} /> : null}
 
+        {wide && trip ? <UpcomingCard trip={trip} now={today} /> : null}
+            </>
+          }
+          right={
+            <>
         {onTrip ? <LandedButton city={place ?? dest?.city} /> : null}
 
         {step ? (
@@ -179,8 +194,35 @@ export default function DeckScreen() {
           </View>
           <Text style={{ color: colors.gold, fontSize: 22 }}>›</Text>
         </Pressable>
+            </>
+          }
+        />
       </View>
     </ScrollView>
+  );
+}
+
+// Nejbližší program cesty. Jen na počítači, kde je vedle vstupenky místo.
+function UpcomingCard({ trip, now }: { trip: Trip; now: Date }) {
+  const items = trip.schedule
+    .filter((i) => Date.parse(i.startsAt) > now.getTime())
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, 5);
+  if (!items.length) return null;
+  return (
+    <Pressable onPress={() => router.push('/cesty')} accessibilityRole="button">
+      <Card>
+        <Label>Nejbližší program</Label>
+        {items.map((i, n) => (
+          <View key={i.id} style={[ui.row, n === items.length - 1 && { borderBottomWidth: 0, paddingBottom: 0 }]}>
+            <Text style={[ui.muted, { width: 92 }]}>
+              {czDate(i.day).replace(/\s?\d{4}$/, '')} {i.time}
+            </Text>
+            <Text style={[ui.strong, { flex: 1 }]}>{i.title}</Text>
+          </View>
+        ))}
+      </Card>
+    </Pressable>
   );
 }
 
@@ -188,13 +230,13 @@ export default function DeckScreen() {
 function LandedButton({ city }: { city?: string }) {
   const text = `Přistáli jsme${city ? ` v ${city}` : ''} ✈️ Všechno v pořádku. Jirka a Draha (Jindra Airways)`;
   const sms = () => Linking.openURL(`sms:${Platform.OS === 'ios' ? '&' : '?'}body=${encodeURIComponent(text)}`);
-  const whatsapp = () => Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`).catch(sms);
+  const whatsapp = () => isWeb ? Linking.openURL(`https://wa.me/?text=${encodeURIComponent(text)}`) : Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`).catch(sms);
   return (
     <Pressable
       onPress={() =>
-        Alert.alert('Přistáli jsme', 'Jak poslat zprávu rodině?', [
+        showDialog('Přistáli jsme', 'Jak poslat zprávu rodině?', [
           { text: 'WhatsApp', onPress: whatsapp },
-          { text: 'SMS', onPress: sms },
+          ...(isWeb ? [] : [{ text: 'SMS', onPress: sms }]),
           { text: 'Zrušit', style: 'cancel' },
         ])
       }
@@ -215,7 +257,8 @@ const s = StyleSheet.create({
   welcome: { color: colors.onNavyMuted, fontSize: 15, marginTop: 24 },
   place: { color: colors.gold, fontSize: 14, fontWeight: '800', letterSpacing: 0.5, marginTop: 24, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 4 },
   countdown: { color: '#fff', fontSize: 30, fontWeight: '800', marginTop: 4 },
-  content: { paddingHorizontal: 16, marginTop: -52, gap: 12 },
+  content: { paddingHorizontal: 16, marginTop: -52, gap: 12, width: '100%', maxWidth: CONTENT_WIDTH, alignSelf: 'center' },
+  heroInner: { width: '100%', maxWidth: CONTENT_WIDTH - 40, alignSelf: 'center' },
   passTop: { padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   passBottom: { borderTopWidth: 2, borderStyle: 'dashed', borderTopColor: '#D5DDE8', padding: 16, flexDirection: 'row', gap: 12 },
   code: { fontSize: 34, fontWeight: '800', color: colors.text },

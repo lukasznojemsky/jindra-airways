@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { Card, ScreenHeader, styles as ui } from '@/components/ui';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 // Ukázka. Skutečné zpracování přeposlaných e-mailů přijde, až bude domluvená adresa.
@@ -13,7 +13,7 @@ const mails = [
 export default function MailScreen() {
   return (
     <ScrollView style={ui.screen}>
-      <ScreenHeader title="Přijatá pošta" subtitle="Přeposílejte na: [adresa se domluví]" onBack={() => router.back()} />
+      <ScreenHeader title="Přijatá pošta" subtitle="Přeposílejte na: [adresa se domluví]" onBack={goBack} />
       <View style={ui.body}>
         <Card style={{ paddingVertical: 4 }}>
           {mails.map((m, i) => (

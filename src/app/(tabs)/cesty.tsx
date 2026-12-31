@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { EmptyTrip } from '@/components/empty-trip';
 import { confirmDelete } from '@/components/form';
+import { Columns, DeleteCross, deleteHint } from '@/components/layout';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { dateRange, nights } from '@/lib/format';
 import { flag } from '@/lib/places';
@@ -62,6 +63,9 @@ export default function TripScreen() {
         subtitle={`${dateRange(trip.startDate, trip.endDate)} · ${nights(trip.startDate, trip.endDate)} nocí`}
       />
       <View style={ui.body}>
+        <Columns
+          left={
+            <>
         {days.length === 0 ? (
           <Card>
             <Text style={ui.strong}>Harmonogram je zatím prázdný</Text>
@@ -97,17 +101,25 @@ export default function TripScreen() {
                         </Text>
                         {item.detail ? <Text style={ui.muted}>{item.detail}</Text> : null}
                       </View>
+                      <DeleteCross what={item.title} onPress={() => confirmDelete(item.title, () => deleteScheduleItem(item.id))} />
                     </Card>
                   </Pressable>
                 ),
               )}
           </View>
         ))}
+            </>
+          }
+          right={
+            <>
         <Button title="📷 Přečíst rezervaci z fotky nebo PDF" onPress={() => router.push('/rezervace')} />
         <Button title="+ Přidat let, hotel nebo výlet ručně" variant="outline" onPress={() => router.push({ pathname: '/nova-polozka', params: { tripId: trip.id } })} />
-        <Text style={[ui.muted, { textAlign: 'center' }]}>Položku smažete podržením prstu. Časy jsou vždy místní.</Text>
+        <Text style={[ui.muted, { textAlign: 'center' }]}>{deleteHint('Položku')} Časy jsou vždy místní.</Text>
         {tripList}
         <Button title="Smazat tuto cestu" variant="light" onPress={() => confirmDelete(`cestu ${trip.name} i s harmonogramem a checklistem`, () => deleteTrip(trip.id))} />
+            </>
+          }
+        />
       </View>
     </ScrollView>
   );

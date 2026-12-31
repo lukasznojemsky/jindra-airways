@@ -1,11 +1,12 @@
 import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
-import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Card, styles as ui } from '@/components/ui';
+import { Button, Card, CONTENT_WIDTH, styles as ui } from '@/components/ui';
 import { guideFor } from '@/lib/guide';
+import { isWeb } from '@/lib/platform';
+import { goBack } from '@/lib/nav';
 import { useStore } from '@/state/store';
 import { colors } from '@/theme';
 
@@ -41,9 +42,10 @@ export default function HelpScreen() {
   return (
     <View style={ui.screen}>
       <View style={[s.header, { paddingTop: insets.top + 16 }]}>
+        <View style={s.inner}>
         <View style={s.titleRow}>
           <Text style={s.title}>Pomoc</Text>
-          <Pressable onPress={() => router.back()} accessibilityRole="button" style={s.close}>
+          <Pressable onPress={goBack} accessibilityRole="button" style={s.close}>
             <Text style={{ color: '#fff', fontWeight: '700' }}>Zavřít</Text>
           </Pressable>
         </View>
@@ -52,14 +54,15 @@ export default function HelpScreen() {
             <Text style={s.callText}>Volat {ambulance.label === 'Záchranka' ? 'záchranku' : 'tísňovou linku'} {ambulance.number}</Text>
           </Pressable>
         ) : null}
+        </View>
       </View>
       <ScrollView contentContainerStyle={ui.body}>
-        <Text style={ui.muted}>Ťukněte na Přehrát a ukažte telefon. Fráze jsou v jazyce cíle cesty ({g.language.name}).</Text>
+        <Text style={ui.muted}>{isWeb ? 'Klikněte na Přehrát.' : 'Ťukněte na Přehrát a ukažte telefon.'} Fráze jsou v jazyce cíle cesty ({g.language.name}).</Text>
         {noVoice ? (
           <Card>
-            <Text style={ui.strong}>V telefonu chybí hlas pro {g.language.name}.</Text>
+            <Text style={ui.strong}>{isWeb ? 'V počítači' : 'V telefonu'} chybí hlas pro {g.language.name}.</Text>
             <Text style={ui.muted}>
-              iPhone: Nastavení → Zpřístupnění → Předčítaný obsah → Hlasy → {g.language.name}, stáhnout. Android: Nastavení → Převod textu na řeč → nainstalovat hlasová data.
+              {isWeb ? `Windows: Nastavení → Čas a jazyk → Řeč → Přidat hlasy → ${g.language.name}. Často pomůže otevřít aplikaci v Microsoft Edge, ten má hlasů víc.` : `iPhone: Nastavení → Zpřístupnění → Předčítaný obsah → Hlasy → ${g.language.name}, stáhnout. Android: Nastavení → Převod textu na řeč → nainstalovat hlasová data.`}{' '}
               Do té doby frázi prostě ukažte, je napsaná velkým písmem.
             </Text>
           </Card>
@@ -80,6 +83,7 @@ export default function HelpScreen() {
 
 const s = StyleSheet.create({
   header: { backgroundColor: colors.red, paddingHorizontal: 20, paddingBottom: 20 },
+  inner: { width: '100%', maxWidth: CONTENT_WIDTH - 40, alignSelf: 'center' },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: '#fff', fontSize: 28, fontWeight: '800' },
   close: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)', justifyContent: 'center' },

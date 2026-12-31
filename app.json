@@ -22,7 +22,8 @@
       "package": "cz.jindraairways.app"
     },
     "web": {
-      "output": "server",
+      "output": "single",
+      "lang": "cs",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [

@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Chips, Field, confirmDelete } from '@/components/form';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { contactRoles, type Contact } from '@/state/data';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 type Draft = Omit<Contact, 'id'> & { id?: string };
@@ -17,7 +17,7 @@ export default function ContactsScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-        <ScreenHeader title="Kontakty" subtitle="Cestovka, pojišťovna, ambasáda…" onBack={() => router.back()} />
+        <ScreenHeader title="Kontakty" subtitle="Cestovka, pojišťovna, ambasáda…" onBack={goBack} />
         <View style={ui.body}>
           {roles.map((role) => (
             <View key={role} style={{ gap: 8 }}>
@@ -82,7 +82,7 @@ export default function ContactsScreen() {
           ) : (
             <Button title="+ Přidat kontakt" onPress={() => setDraft({ name: '', role: 'Cestovka' })} />
           )}
-          <Text style={[ui.muted, { color: colors.muted }]}>Kontakty vidí oba telefony.</Text>
+          <Text style={[ui.muted, { color: colors.muted }]}>Kontakty vidí oba telefony i počítač.</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

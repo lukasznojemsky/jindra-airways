@@ -1,19 +1,24 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
+import { File as LocalFile } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { showDialog } from '@/components/dialog';
+import { DropZone } from '@/components/drop-zone';
 import { AirportField, Chips, DateField, Field } from '@/components/form';
 import { IconTick } from '@/components/icons';
 import { Button, Card, Label, ScreenHeader, styles as ui } from '@/components/ui';
 import { dateRange } from '@/lib/format';
 import { countryName, getAirport } from '@/lib/places';
 import { importItems, matchTrip, tripSuggestion, type ImportItem, type ParsedReservation } from '@/lib/reservation';
+import { isWeb } from '@/lib/platform';
+import { readReservationFile } from '@/lib/pick-file';
 import { supabase } from '@/lib/supabase';
 import { tripTypes, type TripType } from '@/lib/templates';
 import { czDate, isoDay } from '@/lib/time';
 import { useStore } from '@/state/store';
+import { goBack } from '@/lib/nav';
 import { colors } from '@/theme';
 
 // Přečtení rezervace z fotky nebo PDF. Soubor se pošle na server, Claude z něj vypíše položky
@@ -80,11 +85,24 @@ export default function ReservationScreen() {
     if ((asset.size ?? 0) > 7_000_000) return setError('PDF je moc velké (víc než 7 MB).');
     setBusy('Načítám PDF…');
     try {
-      const base64 = await new File(asset.uri).base64();
+      const base64 = await new LocalFile(asset.uri).base64();
       send(base64, 'application/pdf');
     } catch {
       setBusy(null);
       setError('PDF se nepodařilo načíst.');
+    }
+  };
+
+  // Prohlížeč: PDF nebo fotka z počítače.
+  const fromComputer = async (file: File) => {
+    setError(null);
+    setBusy('Načítám soubor…');
+    try {
+      const f = await readReservationFile(file);
+      await send(f.base64, f.mediaType);
+    } catch (e) {
+      setBusy(null);
+      setError(e instanceof Error ? e.message : 'Soubor se nepodařilo načíst.');
     }
   };
 
@@ -111,7 +129,7 @@ export default function ReservationScreen() {
     setBusy(null);
     if (ok && tripId) {
       selectTrip(tripId);
-      Alert.alert('Hotovo', `Do harmonogramu přibylo položek: ${selected.length}.`);
+      showDialog('Hotovo', `Do harmonogramu přibylo položek: ${selected.length}.`);
       router.replace('/cesty');
     }
   };
@@ -126,7 +144,7 @@ export default function ReservationScreen() {
 
   return (
     <ScrollView style={ui.screen} keyboardShouldPersistTaps="handled">
-      <ScreenHeader kicker="Rezervace" title="Přečíst rezervaci" subtitle="Z fotky papíru od cestovky nebo z PDF" onBack={() => router.back()} />
+      <ScreenHeader kicker="Rezervace" title="Přečíst rezervaci" subtitle="Z fotky papíru od cestovky nebo z PDF" onBack={goBack} />
       <View style={ui.body}>
         {busy ? (
           <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 24 }}>
@@ -142,11 +160,11 @@ export default function ReservationScreen() {
 
         {!parsed && !busy ? (
           <>
-            <Card style={{ gap: 10 }}>
+            {isWeb ? <DropZone onFile={fromComputer} /> : <Card style={{ gap: 10 }}>
               <Button title="📷 Vyfotit rezervaci" onPress={fromCamera} />
               <Button title="🖼️ Vybrat fotku z galerie" variant="light" onPress={fromGallery} />
               <Button title="📄 Vybrat PDF" variant="light" onPress={fromPdf} />
-            </Card>
+            </Card>}
             <Text style={ui.muted}>
               Claude z rezervace vypíše lety, hotely a transfery. Před uložením vše uvidíte a můžete odškrtnout, co nechcete. Fotka ani soubor se nikam neukládají. Doklady totožnosti (pas, občanku) sem prosím nefoťte.
             </Text>
