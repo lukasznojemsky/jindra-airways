@@ -2,8 +2,8 @@
 export const CNB_URL =
   'https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt';
 
-// Prohlížeč textový soubor ČNB nenačte (chybí mu povolení CORS), proto web používá jejich API
-// a jako zálohu volně dostupný denní kurz ExchangeRate-API.
+// Prohlížeč textový soubor ČNB nenačte (chybí mu povolení CORS), proto web zkusí jejich API
+// a pak denní kurz ExchangeRate-API. K 31. 12. 2026 CORS nepovoluje ani API ČNB, takže web ukazuje ten záložní.
 export const CNB_API_URL = 'https://api.cnb.cz/cnbapi/exrates/daily?lang=CZ';
 export const BACKUP_RATES_URL = 'https://open.er-api.com/v6/latest/CZK';
 
